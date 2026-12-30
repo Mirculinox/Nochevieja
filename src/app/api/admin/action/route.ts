@@ -1,0 +1,456 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  bumpGameState,
+  getSupabaseAdmin,
+  logActivity,
+  verifyAdminCode,
+} from "@/lib/supabase-admin";
+
+export async function POST(req: NextRequest) {
+  try {
+    const adminCode = req.headers.get("x-admin-code");
+    if (!verifyAdminCode(adminCode)) {
+      return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const action = String(body?.action || "");
+    const supabase = getSupabaseAdmin();
+
+    switch (action) {
+      case "adjust_coins": {
+        const playerId = Number(body.playerId);
+        const delta = Number(body.delta);
+        const { data: player } = await supabase
+          .from("players")
+          .select("id, role_name, coins")
+          .eq("id", playerId)
+          .single();
+        if (!player) {
+          return NextResponse.json({ error: "Jugador no encontrado." }, { status: 404 });
+        }
+        const newCoins = Math.max(0, player.coins + delta);
+        await supabase.from("players").update({ coins: newCoins }).eq("id", playerId);
+        await logActivity(
+          `🪙 ${player.role_name}: ${delta > 0 ? `+${delta}` : delta} ficha(s) → ahora tiene ${newCoins}.`
+        );
+        await bumpGameState();
+        return NextResponse.json({ ok: true, coins: newCoins });
+      }
+
+      case "set_player_name": {
+        const playerId = Number(body.playerId);
+        const realName = String(body.realName || "").trim();
+        await supabase
+          .from("players")
+          .update({ player_real_name: realName })
+          .eq("id", playerId);
+        await bumpGameState();
+        return NextResponse.json({ ok: true });
+      }
+
+      case "adjust_secrets": {
+        const playerId = Number(body.playerId);
+        const delta = Number(body.delta);
+        const { data: player } = await supabase
+          .from("players")
+          .select("id, role_name, validated_secrets")
+          .eq("id", playerId)
+          .single();
+        if (!player) {
+          return NextResponse.json({ error: "Jugador no encontrado." }, { status: 404 });
+        }
+        const nextVal = Math.max(0, player.validated_secrets + delta);
+        await supabase
+          .from("players")
+          .update({ validated_secrets: nextVal })
+          .eq("id", playerId);
+        await logActivity(
+          `🕵️ ${player.role_name}: secretos validados → ${nextVal}.`
+        );
+        await bumpGameState();
+        return NextResponse.json({ ok: true, validated_secrets: nextVal });
+      }
+
+      case "grant_clue": {
+        const playerId = Number(body.playerId);
+        const clueId = String(body.clueId || "");
+        const mode = String(body.mode || "view") as "view" | "buy" | "gift";
+        const deductCoins = Boolean(body.deductCoins);
+
+        const [{ data: player }, { data: clue }] = await Promise.all([
+          supabase.from("players").select("*").eq("id", playerId).single(),
+          supabase.from("clues").select("*").eq("id", clueId).single(),
+        ]);
+
+        if (!player || !clue) {
+          return NextResponse.json({ error: "Jugador o pista no encontrado." }, { status: 404 });
+        }
+
+        const cost = deductCoins ? (mode === "buy" ? 2 : mode === "view" ? 1 : 0) : 0;
+        if (cost > 0 && player.coins < cost) {
+          return NextResponse.json(
+            { error: `${player.role_name} no tiene suficientes fichas (tiene ${player.coins}, cuesta ${cost}).` },
+            { status: 400 }
+          );
+        }
+
+        if (mode === "buy" && clue.is_bought && clue.bought_by_player_id !== playerId) {
+          return NextResponse.json(
+            { error: `La pista ${clueId} ya fue comprada y tachada.` },
+            { status: 400 }
+          );
+        }
+
+        const accessType = mode === "view" ? "viewed" : "owned";
+
+        await supabase.from("player_clues").upsert(
+          {
+            player_id: playerId,
+            clue_id: clueId,
+            access_type: accessType,
+            granted_at: new Date().toISOString(),
+          },
+          { onConflict: "player_id,clue_id" }
+        );
+
+        if (mode === "buy") {
+          await supabase
+            .from("clues")
+            .update({ is_bought: true, bought_by_player_id: playerId })
+            .eq("id", clueId);
+        }
+
+        if (cost > 0) {
+          await supabase
+            .from("players")
+            .update({ coins: player.coins - cost })
+            .eq("id", playerId);
+        }
+
+        const actionLabel =
+          mode === "buy"
+            ? "COMPRÓ y tachó"
+            : mode === "view"
+            ? "VIO"
+            : "recibió en mano";
+        await logActivity(
+          `📜 ${player.role_name} ${actionLabel} la pista ${clueId} (${clue.category}${
+            clue.is_humo ? " · HUMO" : ""
+          })${cost > 0 ? ` [-${cost} ficha(s)]` : ""}.`
+        );
+        await bumpGameState();
+        return NextResponse.json({ ok: true, clue });
+      }
+
+      case "grant_random_category_clue": {
+        const playerId = Number(body.playerId);
+        const category = String(body.category || "");
+        const mode = String(body.mode || "view") as "view" | "buy";
+        const deductCoins = Boolean(body.deductCoins);
+
+        const [{ data: player }, { data: categoryClues }, { data: existing }] =
+          await Promise.all([
+            supabase.from("players").select("*").eq("id", playerId).single(),
+            supabase
+              .from("clues")
+              .select("*")
+              .eq("source", "ventanilla")
+              .eq("category", category)
+              .eq("is_bought", false),
+            supabase
+              .from("player_clues")
+              .select("clue_id")
+              .eq("player_id", playerId),
+          ]);
+
+        if (!player) {
+          return NextResponse.json({ error: "Jugador no encontrado." }, { status: 404 });
+        }
+
+        const cost = deductCoins ? (mode === "buy" ? 2 : 1) : 0;
+        if (cost > 0 && player.coins < cost) {
+          return NextResponse.json(
+            { error: `${player.role_name} no tiene suficientes fichas (tiene ${player.coins}, cuesta ${cost}).` },
+            { status: 400 }
+          );
+        }
+
+        const seenSet = new Set((existing || []).map((e) => e.clue_id));
+        const pool = (categoryClues || []).filter((c) => !seenSet.has(c.id));
+
+        if (pool.length === 0) {
+          return NextResponse.json(
+            { error: `No quedan pistas nuevas disponibles en la categoría ${category} para ${player.role_name}.` },
+            { status: 400 }
+          );
+        }
+
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        const accessType = mode === "buy" ? "owned" : "viewed";
+
+        await supabase.from("player_clues").upsert(
+          {
+            player_id: playerId,
+            clue_id: chosen.id,
+            access_type: accessType,
+            granted_at: new Date().toISOString(),
+          },
+          { onConflict: "player_id,clue_id" }
+        );
+
+        if (mode === "buy") {
+          await supabase
+            .from("clues")
+            .update({ is_bought: true, bought_by_player_id: playerId })
+            .eq("id", chosen.id);
+        }
+
+        if (cost > 0) {
+          await supabase
+            .from("players")
+            .update({ coins: player.coins - cost })
+            .eq("id", playerId);
+        }
+
+        await logActivity(
+          `🎲 ${player.role_name} ${
+            mode === "buy" ? "COMPRÓ (azar)" : "VIO (azar)"
+          } en ${category} → ${chosen.id}${chosen.is_humo ? " (HUMO)" : ""}${
+            cost > 0 ? ` [-${cost} ficha(s)]` : ""
+          }.`
+        );
+        await bumpGameState();
+        return NextResponse.json({ ok: true, clue: chosen });
+      }
+
+      case "grant_random_victim_clue": {
+        const playerId = Number(body.playerId);
+        const deductCoins = Boolean(body.deductCoins);
+
+        const [{ data: player }, { data: victimClues }, { data: existing }] =
+          await Promise.all([
+            supabase.from("players").select("*").eq("id", playerId).single(),
+            supabase.from("clues").select("*").eq("in_victim_folder", true),
+            supabase
+              .from("player_clues")
+              .select("clue_id")
+              .eq("player_id", playerId),
+          ]);
+
+        if (!player) {
+          return NextResponse.json({ error: "Jugador no encontrado." }, { status: 404 });
+        }
+
+        const cost = deductCoins ? 1 : 0;
+        if (cost > 0 && player.coins < cost) {
+          return NextResponse.json(
+            { error: `${player.role_name} no tiene suficientes fichas.` },
+            { status: 400 }
+          );
+        }
+
+        const seenSet = new Set((existing || []).map((e) => e.clue_id));
+        const pool = (victimClues || []).filter((c) => !seenSet.has(c.id));
+
+        if (pool.length === 0) {
+          return NextResponse.json(
+            { error: "No quedan pistas nuevas en el Expediente de Víctima para este jugador." },
+            { status: 400 }
+          );
+        }
+
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        await supabase.from("player_clues").upsert(
+          {
+            player_id: playerId,
+            clue_id: chosen.id,
+            access_type: "viewed",
+            granted_at: new Date().toISOString(),
+          },
+          { onConflict: "player_id,clue_id" }
+        );
+
+        if (cost > 0) {
+          await supabase
+            .from("players")
+            .update({ coins: player.coins - cost })
+            .eq("id", playerId);
+        }
+
+        await logActivity(
+          `☠️ ${player.role_name} consultó el Expediente de Víctima → vio ${chosen.id}${
+            cost > 0 ? " [-1 ficha]" : ""
+          }.`
+        );
+        await bumpGameState();
+        return NextResponse.json({ ok: true, clue: chosen });
+      }
+
+      case "revoke_clue": {
+        const playerId = Number(body.playerId);
+        const clueId = String(body.clueId || "");
+
+        await supabase
+          .from("player_clues")
+          .delete()
+          .eq("player_id", playerId)
+          .eq("clue_id", clueId);
+
+        // If this player had bought it, restore availability
+        await supabase
+          .from("clues")
+          .update({ is_bought: false, bought_by_player_id: null })
+          .eq("id", clueId)
+          .eq("bought_by_player_id", playerId);
+
+        await logActivity(`↩️ Retirada la pista ${clueId} del jugador #${playerId}.`);
+        await bumpGameState();
+        return NextResponse.json({ ok: true });
+      }
+
+      case "toggle_alive": {
+        const playerId = Number(body.playerId);
+        const isAlive = Boolean(body.isAlive);
+        const announce = Boolean(body.announce);
+
+        const { data: player } = await supabase
+          .from("players")
+          .select("*")
+          .eq("id", playerId)
+          .single();
+
+        if (!player) {
+          return NextResponse.json({ error: "Jugador no encontrado." }, { status: 404 });
+        }
+
+        await supabase
+          .from("players")
+          .update({
+            is_alive: isAlive,
+            died_at: isAlive ? null : new Date().toISOString(),
+          })
+          .eq("id", playerId);
+
+        if (!isAlive) {
+          // Move all owned clues of the victim to the Expediente de Víctima
+          const { data: owned } = await supabase
+            .from("player_clues")
+            .select("clue_id")
+            .eq("player_id", playerId)
+            .eq("access_type", "owned");
+
+          const ids = (owned || []).map((o) => o.clue_id);
+          if (ids.length > 0) {
+            await supabase
+              .from("clues")
+              .update({ in_victim_folder: true })
+              .in("id", ids);
+          }
+
+          const msg = `🕯️ ¡NUEVA VÍCTIMA! ${player.role_name}${
+            player.player_real_name ? ` (${player.player_real_name})` : ""
+          } ha aparecido sin vida. Sus pistas ya están en el Expediente de Víctima.`;
+
+          await logActivity(msg);
+          await bumpGameState(announce ? msg : undefined);
+        } else {
+          await logActivity(`✨ ${player.role_name} vuelve a estar VIVO/A.`);
+          await bumpGameState();
+        }
+
+        return NextResponse.json({ ok: true });
+      }
+
+      case "toggle_ability": {
+        const playerId = Number(body.playerId);
+        const day = Number(body.day) === 2 ? 2 : 1;
+        const field = day === 1 ? "ability_used_day1" : "ability_used_day2";
+
+        const { data: player } = await supabase
+          .from("players")
+          .select("*")
+          .eq("id", playerId)
+          .single();
+        if (!player) {
+          return NextResponse.json({ error: "Jugador no encontrado." }, { status: 404 });
+        }
+
+        const nextVal = !player[field];
+        await supabase
+          .from("players")
+          .update({ [field]: nextVal })
+          .eq("id", playerId);
+        await bumpGameState();
+        return NextResponse.json({ ok: true });
+      }
+
+      case "set_day": {
+        const day = Number(body.day) === 2 ? 2 : 1;
+        const resetCoins = Boolean(body.resetCoins);
+
+        await supabase
+          .from("game_state")
+          .update({
+            current_day: day,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", 1);
+
+        if (resetCoins) {
+          await supabase
+            .from("players")
+            .update({ coins: 5 })
+            .eq("is_alive", true);
+        }
+
+        const msg =
+          day === 2
+            ? "🌅 Comienza el DÍA 2 en Cómpeta. Todos los invitados vivos reciben 5 fichas nuevas y recuperan su habilidad."
+            : "🌙 La partida vuelve al DÍA 1.";
+
+        await logActivity(msg);
+        await bumpGameState(msg);
+        return NextResponse.json({ ok: true });
+      }
+
+      case "toggle_voting": {
+        const votingOpen = Boolean(body.votingOpen);
+        await supabase
+          .from("game_state")
+          .update({
+            voting_open: votingOpen,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", 1);
+
+        const msg = votingOpen
+          ? "⚖️ ¡VOTACIÓN FINAL ABIERTA! Entregad vuestra papeleta de acusación con los 4 ejes."
+          : "🔒 Votación final cerrada.";
+
+        await logActivity(msg);
+        await bumpGameState(msg);
+        return NextResponse.json({ ok: true });
+      }
+
+      case "announce": {
+        const message = String(body.message || "").trim();
+        await logActivity(`📢 Anuncio: ${message || "(borrado)"}`);
+        await bumpGameState(message || null);
+        return NextResponse.json({ ok: true });
+      }
+
+      default:
+        return NextResponse.json(
+          { error: `Acción no soportada: ${action}` },
+          { status: 400 }
+        );
+    }
+  } catch (err) {
+    console.error("Admin action error:", err);
+    return NextResponse.json(
+      { error: "Error ejecutando acción de árbitro." },
+      { status: 500 }
+    );
+  }
+}

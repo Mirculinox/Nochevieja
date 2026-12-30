@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cinzel), Georgia, serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
+body {
+  background-color: #0c0d12;
+  background-image:
+    radial-gradient(circle at 18% 10%, rgba(139, 30, 45, 0.22), transparent 42%),
+    radial-gradient(circle at 82% 15%, rgba(201, 162, 75, 0.14), transparent 38%),
+    radial-gradient(circle at 50% 100%, rgba(25, 29, 44, 0.8), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Estilo tarjeta expediente / mansión clásica */
+.dossier-card {
+  background: linear-gradient(180deg, rgba(25, 27, 38, 0.94) 0%, rgba(18, 20, 29, 0.97) 100%);
+  border: 1px solid rgba(201, 162, 75, 0.24);
+  box-shadow:
+    0 10px 30px -12px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(243, 234, 216, 0.05);
+}
+
+.wax-seal {
+  background: radial-gradient(circle at 35% 30%, #c12f42 0%, #8b1e2d 60%, #58101a 100%);
+  box-shadow:
+    0 4px 14px rgba(139, 30, 45, 0.55),
+    inset 0 1px 2px rgba(255, 210, 210, 0.35);
+}
+
+.gold-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 162, 75, 0.45) 50%,
+    transparent 100%
+  );
+}
