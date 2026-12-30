@@ -46,6 +46,7 @@ export default function AdminDashboard() {
   const [showSolution, setShowSolution] = useState(false);
   const [announcementText, setAnnouncementText] = useState("");
   const [expandedPlayerId, setExpandedPlayerId] = useState<number | null>(null);
+  const [expandedClueId, setExpandedClueId] = useState<string | null>(null);
 
   const [selectedPlayerId, setSelectedPlayerId] = useState<number>(1);
   const [ventanillaMode, setVentanillaMode] = useState<"view" | "buy">("view");
@@ -192,6 +193,22 @@ export default function AdminDashboard() {
   }
 
   const victimFolderCount = clues.filter((c) => c.in_victim_folder).length;
+
+  // Mapa rápido: clueId -> lista de jugadores que la tienen en mano o la han visto
+  const clueHoldersMap = new Map<
+    string,
+    Array<{ player: PlayerData; access_type: "owned" | "viewed" }>
+  >();
+  for (const p of players) {
+    for (const c of p.clues || []) {
+      const list = clueHoldersMap.get(c.id) || [];
+      list.push({
+        player: p,
+        access_type: c.access_type === "owned" ? "owned" : "viewed",
+      });
+      clueHoldersMap.set(c.id, list);
+    }
+  }
 
   const scoredAccusations = players
     .filter((p) => p.accusation)
@@ -566,6 +583,57 @@ export default function AdminDashboard() {
                     </button>
                   </div>
 
+                  {/* Resumen visual de pistas del personaje con borrado rápido */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {(p.clues || []).length === 0 ? (
+                      <span className="font-mono text-[10px] text-[#574f43]">
+                        Sin pistas asignadas
+                      </span>
+                    ) : (
+                      (p.clues || []).map((c) => (
+                        <span
+                          key={c.id}
+                          className={`inline-flex items-center gap-1.5 px-2 py-1 border font-mono text-[10px] ${
+                            c.access_type === "owned"
+                              ? "bg-[#1a1712] border-[#c49e58]/45 text-[#efe6d5]"
+                              : "bg-[#131210] border-[#2f2921] text-[#8a7f6d]"
+                          }`}
+                        >
+                          <span className="text-[#c49e58] font-semibold">
+                            {c.id}
+                          </span>
+                          <span className="text-[9px] uppercase">
+                            {c.access_type === "owned" ? "Mano" : "Vista"}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  `¿Quitar la pista ${c.id} a ${p.role_name}?`
+                                )
+                              ) {
+                                runAction(
+                                  {
+                                    action: "revoke_clue",
+                                    playerId: p.id,
+                                    clueId: c.id,
+                                  },
+                                  `Pista ${c.id} retirada de ${p.role_name}.`
+                                );
+                              }
+                            }}
+                            className="text-[#6f6658] hover:text-[#e07a84] pl-0.5 cursor-pointer"
+                            title={`Quitar ${c.id}`}
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))
+                    )}
+                  </div>
+
                   {/* Nombre real + Detalles */}
                   <div className="flex items-center gap-2">
                     <input
@@ -897,176 +965,294 @@ export default function AdminDashboard() {
               <div className="divide-y hairline">
                 {clues
                   .filter((c) => c.category === clueCategoryFilter)
-                  .map((c) => (
-                    <div
-                      key={c.id}
-                      className={`py-3.5 space-y-2 text-xs ${
-                        c.is_bought ? "opacity-55" : ""
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
-                        <span className="text-[#c49e58] font-semibold">
-                          {c.id}
-                        </span>
-                        <span className="text-[#8a7f6d]">
-                          {c.is_humo ? "Humo" : "Real"}
-                        </span>
-                        {c.is_bought && (
-                          <span className="text-[#e07a84]">· Tachada</span>
-                        )}
-                        {c.in_victim_folder && (
-                          <span className="text-[#e07a84]">· Exp. Víctima</span>
-                        )}
-                      </div>
+                  .map((c) => {
+                    const holders = clueHoldersMap.get(c.id) || [];
+                    const buyer = c.bought_by_player_id
+                      ? players.find((p) => p.id === c.bought_by_player_id)
+                      : null;
+                    const isClueExpanded = expandedClueId === c.id;
 
-                      <p
-                        className={`text-sm text-[#efe6d5] leading-relaxed ${
-                          c.is_bought ? "line-through text-[#8a7f6d]" : ""
+                    return (
+                      <div
+                        key={c.id}
+                        className={`py-4 space-y-2.5 text-xs ${
+                          c.is_bought ? "opacity-75" : ""
                         }`}
                       >
-                        {c.text}
-                      </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap font-mono text-[10px] uppercase tracking-wider">
+                            <span className="text-[#c49e58] font-semibold">
+                              {c.id}
+                            </span>
+                            <span className="text-[#8a7f6d]">
+                              {c.is_humo ? "Humo" : "Real"}
+                            </span>
+                            {c.is_bought && (
+                              <span className="text-[#e07a84]">
+                                · Tachada
+                                {buyer
+                                  ? ` (${
+                                      buyer.player_real_name ||
+                                      buyer.role_name.split(" ")[0]
+                                    })`
+                                  : ""}
+                              </span>
+                            )}
+                            {c.in_victim_folder && (
+                              <span className="text-[#e07a84]">
+                                · Exp. Víctima
+                              </span>
+                            )}
+                          </div>
 
-                      {editingClueId === c.id && (
-                        <div className="space-y-2 pt-2">
-                          <textarea
-                            rows={2}
-                            value={editClueText}
-                            onChange={(e) => setEditClueText(e.target.value)}
-                            className="w-full bg-[#161412] border hairline p-2.5 text-sm text-[#efe6d5]"
-                          />
-                          <div className="flex items-center justify-between gap-2">
-                            <label className="flex items-center gap-1.5 text-xs text-[#a69a86]">
-                              <input
-                                type="checkbox"
-                                checked={editClueIsHumo}
-                                onChange={(e) =>
-                                  setEditClueIsHumo(e.target.checked)
-                                }
-                                className="accent-[#c49e58]"
-                              />
-                              Es Humo
-                            </label>
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setEditingClueId(null)}
-                                className="px-3 py-1 border hairline text-xs text-[#a69a86] cursor-pointer"
-                              >
-                                Cancelar
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={async () => {
-                                  const res = await runAction(
-                                    {
-                                      action: "update_clue",
-                                      clueId: c.id,
-                                      text: editClueText,
-                                      isHumo: editClueIsHumo,
-                                    },
-                                    `Pista ${c.id} actualizada.`
-                                  );
-                                  if (res?.ok) setEditingClueId(null);
-                                }}
-                                className="px-3 py-1 bg-[#c49e58] text-[#100f0d] font-semibold text-xs cursor-pointer"
-                              >
-                                Guardar
-                              </button>
+                          {/* Avatares de quién la tiene o la ha visto */}
+                          {holders.length > 0 && (
+                            <div className="flex items-center -space-x-1.5 shrink-0">
+                              {holders.map((h) => (
+                                <img
+                                  key={h.player.id}
+                                  src={`/images/characters/${h.player.id}.jpg`}
+                                  alt={h.player.role_name}
+                                  title={`${h.player.role_name} (${
+                                    h.access_type === "owned"
+                                      ? "En mano"
+                                      : "Vista"
+                                  })`}
+                                  className={`w-6 h-6 rounded-full object-cover bg-[#100f0d] ${
+                                    h.access_type === "owned"
+                                      ? "border-2 border-[#c49e58]"
+                                      : "border border-[#6f6658] opacity-65"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <p
+                          className={`text-sm leading-relaxed ${
+                            c.is_bought
+                              ? "line-through text-[#8a7f6d]"
+                              : "text-[#efe6d5]"
+                          }`}
+                        >
+                          {c.text}
+                        </p>
+
+                        {editingClueId === c.id && (
+                          <div className="space-y-2 pt-2">
+                            <textarea
+                              rows={2}
+                              value={editClueText}
+                              onChange={(e) => setEditClueText(e.target.value)}
+                              className="w-full bg-[#161412] border hairline p-2.5 text-sm text-[#efe6d5]"
+                            />
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="flex items-center gap-1.5 text-xs text-[#a69a86]">
+                                <input
+                                  type="checkbox"
+                                  checked={editClueIsHumo}
+                                  onChange={(e) =>
+                                    setEditClueIsHumo(e.target.checked)
+                                  }
+                                  className="accent-[#c49e58]"
+                                />
+                                Es Humo
+                              </label>
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingClueId(null)}
+                                  className="px-3 py-1 border hairline text-xs text-[#a69a86] cursor-pointer"
+                                >
+                                  Cancelar
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={async () => {
+                                    const res = await runAction(
+                                      {
+                                        action: "update_clue",
+                                        clueId: c.id,
+                                        text: editClueText,
+                                        isHumo: editClueIsHumo,
+                                      },
+                                      `Pista ${c.id} actualizada.`
+                                    );
+                                    if (res?.ok) setEditingClueId(null);
+                                  }}
+                                  className="px-3 py-1 bg-[#c49e58] text-[#100f0d] font-semibold text-xs cursor-pointer"
+                                >
+                                  Guardar
+                                </button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            runAction(
-                              {
-                                action: "grant_clue",
-                                playerId: selectedPlayerId,
-                                clueId: c.id,
-                                mode: "view",
-                                deductCoins,
-                              },
-                              `Pista ${c.id} enviada (Vista).`
-                            )
-                          }
-                          className="px-2.5 py-1.5 border hairline font-mono text-[10px] uppercase text-[#c49e58] cursor-pointer"
-                        >
-                          Vista
-                        </button>
-                        {c.source === "ventanilla" && !c.is_bought && (
-                          <button
-                            disabled={busy}
-                            onClick={() =>
-                              runAction(
-                                {
-                                  action: "grant_clue",
-                                  playerId: selectedPlayerId,
-                                  clueId: c.id,
-                                  mode: "buy",
-                                  deductCoins,
-                                },
-                                `Pista ${c.id} comprada y tachada.`
-                              )
-                            }
-                            className="px-2.5 py-1.5 border border-[#8f2430]/60 font-mono text-[10px] uppercase text-[#e07a84] cursor-pointer"
-                          >
-                            Comprar
-                          </button>
                         )}
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            runAction(
-                              {
-                                action: "grant_clue",
-                                playerId: selectedPlayerId,
-                                clueId: c.id,
-                                mode: "gift",
-                                deductCoins: false,
-                              },
-                              `Pista ${c.id} dada en mano (0 fichas).`
-                            )
-                          }
-                          className="px-2.5 py-1.5 border hairline font-mono text-[10px] uppercase text-[#efe6d5] cursor-pointer"
-                        >
-                          En mano (0)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingClueId(c.id);
-                            setEditClueText(c.text);
-                            setEditClueIsHumo(Boolean(c.is_humo));
-                          }}
-                          className="px-2 py-1.5 border hairline font-mono text-[10px] uppercase text-[#8a7f6d] inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Pencil className="w-3 h-3" /> Editar
-                        </button>
-                        {c.id.startsWith("E-") && (
+
+                        {/* Barra de acciones de la pista */}
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
                           <button
                             type="button"
-                            disabled={busy}
-                            onClick={() => {
-                              if (confirm(`¿Eliminar pista extra ${c.id}?`)) {
-                                runAction(
-                                  { action: "delete_clue", clueId: c.id },
-                                  `Pista ${c.id} eliminada.`
-                                );
-                              }
-                            }}
-                            className="px-2 py-1.5 border border-[#8f2430]/60 font-mono text-[10px] uppercase text-[#e07a84] cursor-pointer"
+                            onClick={() =>
+                              setExpandedClueId(isClueExpanded ? null : c.id)
+                            }
+                            className={`px-2.5 py-1.5 border font-mono text-[10px] uppercase tracking-wider cursor-pointer ${
+                              isClueExpanded
+                                ? "bg-[#c49e58] text-[#100f0d] border-[#c49e58] font-semibold"
+                                : "border-[#c49e58]/45 text-[#c49e58]"
+                            }`}
                           >
-                            Borrar
+                            {isClueExpanded
+                              ? "Cerrar reparto"
+                              : `Invitados (${holders.length})`}
                           </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingClueId(c.id);
+                              setEditClueText(c.text);
+                              setEditClueIsHumo(Boolean(c.is_humo));
+                            }}
+                            className="px-2 py-1.5 border hairline font-mono text-[10px] uppercase text-[#8a7f6d] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" /> Editar
+                          </button>
+
+                          {c.id.startsWith("E-") && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                if (confirm(`¿Eliminar pista extra ${c.id}?`)) {
+                                  runAction(
+                                    { action: "delete_clue", clueId: c.id },
+                                    `Pista ${c.id} eliminada.`
+                                  );
+                                }
+                              }}
+                              className="px-2 py-1.5 border border-[#8f2430]/60 font-mono text-[10px] uppercase text-[#e07a84] cursor-pointer"
+                            >
+                              Borrar
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Desplegable por pista: ver quién la tiene y dar Vista / Comprar / Quitar */}
+                        {isClueExpanded && (
+                          <div className="mt-2 bg-[#141210] border hairline divide-y hairline">
+                            {players.map((p) => {
+                              const holder = holders.find(
+                                (h) => h.player.id === p.id
+                              );
+                              const isOwner = c.bought_by_player_id === p.id;
+
+                              return (
+                                <div
+                                  key={p.id}
+                                  className="px-2.5 py-2 flex items-center justify-between gap-2"
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <img
+                                      src={`/images/characters/${p.id}.jpg`}
+                                      alt={p.role_name}
+                                      className="w-7 h-7 object-cover border border-[#c49e58]/30 shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="text-xs text-[#efe6d5] truncate">
+                                        {p.player_real_name ||
+                                          p.role_name.split(" ")[0]}
+                                        <span className="text-[#6f6658] ml-1 text-[10px]">
+                                          ({p.coins}🪙)
+                                        </span>
+                                      </p>
+                                      {holder && (
+                                        <p className="font-mono text-[9px] uppercase text-[#c49e58]">
+                                          {isOwner
+                                            ? "Comprada (Tachada)"
+                                            : holder.access_type === "owned"
+                                            ? "En mano"
+                                            : "Vista"}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {holder?.access_type !== "viewed" && (
+                                      <button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          runAction(
+                                            {
+                                              action: "grant_clue",
+                                              playerId: p.id,
+                                              clueId: c.id,
+                                              mode: "view",
+                                              deductCoins,
+                                            },
+                                            `${c.id} marcada como VISTA para ${p.role_name}.`
+                                          )
+                                        }
+                                        className="px-2 py-1 border hairline font-mono text-[10px] uppercase text-[#c49e58] cursor-pointer"
+                                      >
+                                        Vista
+                                      </button>
+                                    )}
+
+                                    {!c.is_bought && (
+                                      <button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          runAction(
+                                            {
+                                              action: "grant_clue",
+                                              playerId: p.id,
+                                              clueId: c.id,
+                                              mode: "buy",
+                                              deductCoins,
+                                            },
+                                            `${c.id} COMPRADA y tachada para ${p.role_name}.`
+                                          )
+                                        }
+                                        className="px-2 py-1 border border-[#8f2430]/60 font-mono text-[10px] uppercase text-[#e07a84] cursor-pointer"
+                                      >
+                                        Comprar
+                                      </button>
+                                    )}
+
+                                    {holder && (
+                                      <button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          runAction(
+                                            {
+                                              action: "revoke_clue",
+                                              playerId: p.id,
+                                              clueId: c.id,
+                                            },
+                                            `${c.id} retirada de ${p.role_name}.`
+                                          )
+                                        }
+                                        className="px-2 py-1 border hairline font-mono text-[10px] uppercase text-[#8a7f6d] hover:text-[#e07a84] cursor-pointer"
+                                      >
+                                        Quitar
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
                         )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
               </div>
             </section>
           </div>
