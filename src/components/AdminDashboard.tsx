@@ -3,26 +3,17 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
-  CheckCircle2,
-  Coins,
-  Crown,
-  Dice5,
   Eye,
   EyeOff,
-  Flame,
   Gavel,
   History,
   LogOut,
-  Megaphone,
   Minus,
   Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   ScrollText,
-  ShieldCheck,
-  Skull,
-  Sparkles,
   Trash2,
   Users,
 } from "lucide-react";
@@ -56,16 +47,13 @@ export default function AdminDashboard() {
   const [announcementText, setAnnouncementText] = useState("");
   const [expandedPlayerId, setExpandedPlayerId] = useState<number | null>(null);
 
-  // Ventanilla state
   const [selectedPlayerId, setSelectedPlayerId] = useState<number>(1);
   const [ventanillaMode, setVentanillaMode] = useState<"view" | "buy">("view");
   const [deductCoins, setDeductCoins] = useState(true);
   const [clueCategoryFilter, setClueCategoryFilter] = useState<string>("Arma");
 
-  // Name editing
   const [nameDrafts, setNameDrafts] = useState<Record<number, string>>({});
 
-  // Custom clue creation & editing
   const [showCreateClue, setShowCreateClue] = useState(false);
   const [newClueText, setNewClueText] = useState("");
   const [newClueCategory, setNewClueCategory] = useState<string>("Sospechoso");
@@ -80,7 +68,7 @@ export default function AdminDashboard() {
     setToast({ type, text });
     setTimeout(() => {
       setToast((prev) => (prev?.text === text ? null : prev));
-    }, 4500);
+    }, 4200);
   }
 
   const fetchAdminState = useCallback(
@@ -130,7 +118,6 @@ export default function AdminDashboard() {
     fetchAdminState(saved, false);
   }, [fetchAdminState, router]);
 
-  // Realtime sync between the 2 referees
   useEffect(() => {
     if (!adminCode) return;
     const supabase = getSupabaseBrowser();
@@ -176,9 +163,7 @@ export default function AdminDashboard() {
         showToast("err", data.error || "No se pudo completar la acción.");
         return null;
       }
-      if (successMsg) {
-        showToast("ok", successMsg);
-      }
+      if (successMsg) showToast("ok", successMsg);
       await fetchAdminState(adminCode, true);
       return data;
     } catch {
@@ -197,10 +182,10 @@ export default function AdminDashboard() {
 
   if (loading || !gameState) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-[#c9a24b]">
-        <RefreshCw className="w-7 h-7 animate-spin" />
-        <p className="font-serif text-sm tracking-widest uppercase">
-          Cargando Panel de Árbitros...
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-[#a69a86]">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#c49e58]" />
+        <p className="font-serif italic text-base">
+          Cargando panel de árbitros...
         </p>
       </div>
     );
@@ -208,7 +193,6 @@ export default function AdminDashboard() {
 
   const victimFolderCount = clues.filter((c) => c.in_victim_folder).length;
 
-  // Compute scored accusations for Votación tab
   const scoredAccusations = players
     .filter((p) => p.accusation)
     .map((p) => {
@@ -232,36 +216,32 @@ export default function AdminDashboard() {
     });
 
   return (
-    <div className="min-h-screen pb-28">
-      {/* Cabecera Admin */}
-      <header className="sticky top-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-b border-[#c9a24b]/30 px-4 py-3">
-        <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
+    <div className="min-h-screen bg-[#100f0d] text-[#efe6d5] pb-24">
+      {/* Cabecera minimalista */}
+      <header className="sticky top-0 z-30 bg-[#100f0d]/95 backdrop-blur-md border-b hairline px-4 py-3">
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
           <div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#e2c278]" />
-              <span className="font-serif text-sm sm:text-base font-bold text-[#f6eedc]">
-                Panel de Árbitros
-              </span>
-              <span className="px-2 py-0.5 rounded bg-[#c9a24b]/15 border border-[#c9a24b]/40 font-mono text-[10px] text-[#e2c278]">
-                DÍA {gameState.current_day}
-              </span>
-            </div>
-            <p className="text-[11px] text-[#9c8f77]">
-              Cómpeta · Sincronizado en tiempo real
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#c49e58]">
+              Árbitros · Día {gameState.current_day}
             </p>
+            <h1 className="font-serif text-lg font-semibold text-[#efe6d5] leading-tight">
+              Control del Cortijo
+            </h1>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => fetchAdminState(adminCode, true)}
-              className="p-2 rounded-xl bg-[#1a1c28] border border-[#c9a24b]/25 text-[#c9a24b] cursor-pointer"
+              className="p-2 text-[#a69a86] hover:text-[#efe6d5] cursor-pointer"
               aria-label="Actualizar"
             >
-              <RefreshCw className={`w-4 h-4 ${busy ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-4 h-4 ${busy ? "animate-spin text-[#c49e58]" : ""}`}
+              />
             </button>
             <button
               onClick={handleLogout}
-              className="p-2 rounded-xl bg-[#1a1c28] border border-[#c9a24b]/25 text-[#9c8f77] hover:text-[#f6eedc] cursor-pointer"
+              className="p-2 text-[#6f6658] hover:text-[#efe6d5] cursor-pointer"
               aria-label="Salir"
             >
               <LogOut className="w-4 h-4" />
@@ -270,14 +250,14 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* Toast flotante */}
+      {/* Notificación flotante sobria */}
       {toast && (
         <div className="fixed top-16 inset-x-4 z-40 max-w-md mx-auto">
           <div
-            className={`rounded-xl px-4 py-3 text-xs font-medium shadow-xl border ${
+            className={`px-4 py-3 text-xs border shadow-xl ${
               toast.type === "ok"
-                ? "bg-emerald-950/95 border-emerald-500/50 text-emerald-100"
-                : "bg-[#4a0e1a]/95 border-[#e65c6f]/60 text-[#ffd7dd]"
+                ? "bg-[#1a1814] border-[#c49e58] text-[#efe6d5]"
+                : "bg-[#261114] border-[#8f2430] text-[#f0d0d4]"
             }`}
           >
             {toast.text}
@@ -285,9 +265,9 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <main className="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-        {/* Controles globales rápidos */}
-        <section className="dossier-card rounded-2xl p-4 space-y-3">
+      <main className="max-w-2xl mx-auto px-5 pt-5 space-y-6">
+        {/* Barra de estado global */}
+        <section className="space-y-3 pb-5 border-b hairline">
           <div className="flex flex-wrap gap-2">
             <button
               disabled={busy}
@@ -299,17 +279,17 @@ export default function AdminDashboard() {
                 ) {
                   runAction(
                     { action: "set_day", day: 2, resetCoins: true },
-                    "¡Día 2 activado y 5 fichas recargadas!"
+                    "Día 2 activado y 5 fichas recargadas."
                   );
                 }
               }}
-              className={`px-3 py-2 rounded-xl text-xs font-medium border transition cursor-pointer ${
+              className={`px-3 py-2 text-xs font-mono uppercase tracking-wider border transition cursor-pointer ${
                 gameState.current_day === 2
-                  ? "bg-[#c9a24b] text-[#14110b] border-[#e2c278]"
-                  : "bg-[#141620] border-[#c9a24b]/35 text-[#e2c278] hover:bg-[#1e2130]"
+                  ? "bg-[#c49e58] text-[#100f0d] border-[#c49e58] font-semibold"
+                  : "border-[#c49e58]/40 text-[#c49e58]"
               }`}
             >
-              🌅 Pasar a Día 2 (5 fichas)
+              Día 2 (5 fichas)
             </button>
 
             {gameState.current_day === 2 && (
@@ -321,9 +301,9 @@ export default function AdminDashboard() {
                     "Vuelto al Día 1."
                   )
                 }
-                className="px-3 py-2 rounded-xl text-xs border border-[#c9a24b]/25 bg-[#141620] text-[#b5a78c] cursor-pointer"
+                className="px-3 py-2 text-xs font-mono uppercase tracking-wider border hairline text-[#a69a86] cursor-pointer"
               >
-                Volver a Día 1
+                Día 1
               </button>
             )}
 
@@ -334,22 +314,21 @@ export default function AdminDashboard() {
                   { action: "toggle_voting", votingOpen: !gameState.voting_open },
                   gameState.voting_open
                     ? "Votación cerrada."
-                    : "¡Votación final abierta en todos los móviles!"
+                    : "Votación final abierta en todos los móviles."
                 )
               }
-              className={`px-3 py-2 rounded-xl text-xs font-medium border transition cursor-pointer ${
+              className={`px-3 py-2 text-xs font-mono uppercase tracking-wider border transition cursor-pointer ${
                 gameState.voting_open
-                  ? "bg-emerald-900/60 border-emerald-400/60 text-emerald-100"
-                  : "bg-[#8b1e2d]/30 border-[#c12f42]/50 text-[#f7b2bc]"
+                  ? "bg-[#7c1d26] border-[#8f2430] text-[#efe6d5]"
+                  : "border-[#8f2430]/60 text-[#e07a84]"
               }`}
             >
-              <Gavel className="w-3.5 h-3.5 inline mr-1.5" />
-              {gameState.voting_open ? "Votación ABIERTA" : "Abrir Votación Final"}
+              {gameState.voting_open ? "Urna Abierta" : "Abrir Urna"}
             </button>
 
             <button
               onClick={() => setShowSolution((v) => !v)}
-              className="px-3 py-2 rounded-xl text-xs border border-[#c9a24b]/25 bg-[#141620] text-[#b5a78c] hover:text-[#f6eedc] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 text-xs font-mono uppercase tracking-wider border hairline text-[#a69a86] inline-flex items-center gap-1.5 cursor-pointer"
             >
               {showSolution ? (
                 <EyeOff className="w-3.5 h-3.5" />
@@ -361,26 +340,22 @@ export default function AdminDashboard() {
           </div>
 
           {showSolution && (
-            <div className="rounded-xl bg-[#2a0e16]/70 border border-[#e65c6f]/45 p-3 text-xs text-[#fde2e6] space-y-1">
-              <p className="font-serif text-[11px] uppercase tracking-wider text-[#ff9aa9]">
-                Sobre Lacrado (Solo Árbitros)
+            <div className="bg-[#161412] border-l-2 border-[#8f2430] px-3.5 py-2.5 text-xs text-[#d9cebc] space-y-1">
+              <p>
+                <span className="text-[#a69a86]">Asesino:</span> {SOLUTION.suspect} (ORO-02)
               </p>
               <p>
-                <strong>Asesino:</strong> {SOLUTION.suspect} (ORO-02)
+                <span className="text-[#a69a86]">Arma:</span> {SOLUTION.weapon}
               </p>
               <p>
-                <strong>Arma:</strong> {SOLUTION.weapon}
+                <span className="text-[#a69a86]">Sitio:</span> {SOLUTION.site}
               </p>
               <p>
-                <strong>Sitio:</strong> {SOLUTION.site}
-              </p>
-              <p>
-                <strong>Móvil:</strong> {SOLUTION.motive}
+                <span className="text-[#a69a86]">Móvil:</span> {SOLUTION.motive}
               </p>
             </div>
           )}
 
-          {/* Anuncio global */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -397,24 +372,23 @@ export default function AdminDashboard() {
               placeholder="Enviar aviso a todos los móviles..."
               value={announcementText}
               onChange={(e) => setAnnouncementText(e.target.value)}
-              className="flex-1 rounded-xl bg-[#0e1017] border border-[#c9a24b]/25 px-3 py-2 text-xs text-[#f6eedc] placeholder:text-[#5c5448] focus:outline-none focus:border-[#e2c278]"
+              className="flex-1 bg-[#161412] border hairline px-3 py-2 text-xs text-[#efe6d5] placeholder:text-[#574f43] focus:outline-none focus:border-[#c49e58]"
             />
             <button
               type="submit"
               disabled={busy}
-              className="px-3.5 py-2 rounded-xl bg-[#c9a24b]/20 border border-[#c9a24b]/45 text-[#e2c278] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 border border-[#c49e58]/50 text-[#c49e58] font-mono text-[11px] uppercase tracking-wider cursor-pointer"
             >
-              <Megaphone className="w-3.5 h-3.5" />
               Avisar
             </button>
           </form>
         </section>
 
         {/* ============================================================ */}
-        {/* TAB 1: JUGADORES (FICHAS, MUERTES, SECRETOS, NOMBRES) */}
+        {/* TAB 1: INVITADOS */}
         {/* ============================================================ */}
         {activeTab === "jugadores" && (
-          <div className="space-y-3">
+          <div className="divide-y hairline">
             {players.map((p) => {
               const expanded = expandedPlayerId === p.id;
               const abilityUsed =
@@ -425,33 +399,32 @@ export default function AdminDashboard() {
               return (
                 <article
                   key={p.id}
-                  className={`dossier-card rounded-2xl p-4 space-y-3 ${
-                    !p.is_alive ? "opacity-75 border-[#e65c6f]/40" : ""
-                  }`}
+                  className={`py-4 space-y-3 ${!p.is_alive ? "opacity-60" : ""}`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#0c0e14] border border-[#c9a24b]/40 text-[#e2c278]">
-                          {p.code}
-                        </span>
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={`/images/characters/${p.id}.jpg`}
+                      alt={p.role_name}
+                      className={`w-12 h-12 object-cover border border-[#c49e58]/35 shrink-0 ${
+                        !p.is_alive ? "grayscale" : ""
+                      }`}
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
+                        <span className="text-[#c49e58]">{p.code}</span>
                         {p.is_killer && (
-                          <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#8b1e2d] text-[#fde2e6] inline-flex items-center gap-1">
-                            <Flame className="w-3 h-3" /> Asesino
-                          </span>
+                          <span className="text-[#e07a84]">· Asesino</span>
                         )}
                         {!p.is_alive && (
-                          <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#3a0d16] text-[#ff9aa9] inline-flex items-center gap-1">
-                            <Skull className="w-3 h-3" /> Muerto
-                          </span>
+                          <span className="text-[#e07a84]">· Eliminado</span>
                         )}
                       </div>
-                      <h3 className="font-serif text-sm sm:text-base font-bold text-[#f6eedc] mt-1">
+                      <h3 className="font-serif text-base font-semibold text-[#efe6d5] leading-tight">
                         {p.role_name}
                       </h3>
                     </div>
 
-                    {/* Botón Vivo / Muerto */}
                     <button
                       disabled={busy}
                       onClick={() => {
@@ -483,24 +456,23 @@ export default function AdminDashboard() {
                           );
                         }
                       }}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-medium border shrink-0 cursor-pointer ${
+                      className={`px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider border shrink-0 cursor-pointer ${
                         p.is_alive
-                          ? "bg-[#2a0e16]/60 border-[#e65c6f]/40 text-[#ff9aa9] hover:bg-[#4a1421]"
-                          : "bg-emerald-950/60 border-emerald-500/40 text-emerald-300"
+                          ? "border-[#8f2430]/60 text-[#e07a84]"
+                          : "border-[#c49e58]/50 text-[#c49e58]"
                       }`}
                     >
-                      {p.is_alive ? "☠️ Matar" : "✨ Revivir"}
+                      {p.is_alive ? "Matar" : "Revivir"}
                     </button>
                   </div>
 
-                  {/* Controles rápidos: Fichas, Secretos, Habilidad */}
-                  <div className="grid grid-cols-3 gap-2">
-                    {/* Fichas */}
-                    <div className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/20 p-2 flex flex-col items-center">
-                      <span className="text-[10px] text-[#9c8f77] mb-1">
+                  {/* Controles rápidos: Fichas · Secretos · Habilidad */}
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="bg-[#161412] border hairline py-2 px-1">
+                      <span className="block font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d] mb-1">
                         Fichas
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-center gap-2">
                         <button
                           disabled={busy || p.coins <= 0}
                           onClick={() =>
@@ -510,11 +482,11 @@ export default function AdminDashboard() {
                               delta: -1,
                             })
                           }
-                          className="w-7 h-7 rounded-lg bg-[#1d2030] border border-[#c9a24b]/25 flex items-center justify-center text-[#f3ead8] disabled:opacity-35 cursor-pointer"
+                          className="w-7 h-7 border hairline flex items-center justify-center text-[#efe6d5] disabled:opacity-30 cursor-pointer"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="font-mono font-bold text-base text-[#e2c278] min-w-[1.5rem] text-center">
+                        <span className="font-mono text-base font-semibold text-[#c49e58] min-w-[1.25rem]">
                           {p.coins}
                         </span>
                         <button
@@ -526,19 +498,18 @@ export default function AdminDashboard() {
                               delta: 1,
                             })
                           }
-                          className="w-7 h-7 rounded-lg bg-[#1d2030] border border-[#c9a24b]/25 flex items-center justify-center text-[#f3ead8] cursor-pointer"
+                          className="w-7 h-7 border hairline flex items-center justify-center text-[#efe6d5] cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
 
-                    {/* Secretos validados */}
-                    <div className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/20 p-2 flex flex-col items-center">
-                      <span className="text-[10px] text-[#9c8f77] mb-1">
+                    <div className="bg-[#161412] border hairline py-2 px-1">
+                      <span className="block font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d] mb-1">
                         Secretos
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-center gap-2">
                         <button
                           disabled={busy || p.validated_secrets <= 0}
                           onClick={() =>
@@ -548,11 +519,11 @@ export default function AdminDashboard() {
                               delta: -1,
                             })
                           }
-                          className="w-7 h-7 rounded-lg bg-[#1d2030] border border-[#c9a24b]/25 flex items-center justify-center text-[#f3ead8] disabled:opacity-35 cursor-pointer"
+                          className="w-7 h-7 border hairline flex items-center justify-center text-[#efe6d5] disabled:opacity-30 cursor-pointer"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="font-mono font-bold text-base text-[#f6eedc] min-w-[1.5rem] text-center">
+                        <span className="font-mono text-base font-semibold text-[#efe6d5] min-w-[1.25rem]">
                           {p.validated_secrets}
                         </span>
                         <button
@@ -564,14 +535,13 @@ export default function AdminDashboard() {
                               delta: 1,
                             })
                           }
-                          className="w-7 h-7 rounded-lg bg-[#1d2030] border border-[#c9a24b]/25 flex items-center justify-center text-[#f3ead8] cursor-pointer"
+                          className="w-7 h-7 border hairline flex items-center justify-center text-[#efe6d5] cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
 
-                    {/* Habilidad */}
                     <button
                       disabled={busy}
                       onClick={() =>
@@ -581,20 +551,22 @@ export default function AdminDashboard() {
                           day: gameState.current_day,
                         })
                       }
-                      className={`rounded-xl border p-2 flex flex-col items-center justify-center text-center cursor-pointer ${
-                        abilityUsed
-                          ? "bg-[#1a1820] border-[#575045]/40 text-[#9c8f77]"
-                          : "bg-emerald-950/40 border-emerald-500/35 text-emerald-300"
-                      }`}
+                      className="bg-[#161412] border hairline py-2 px-1 flex flex-col items-center justify-center cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 mb-0.5" />
-                      <span className="text-[10px] font-medium">
-                        {abilityUsed ? "Usada" : "Lista"} (D{gameState.current_day})
+                      <span className="font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d]">
+                        Habilidad D{gameState.current_day}
+                      </span>
+                      <span
+                        className={`font-mono text-xs mt-1 ${
+                          abilityUsed ? "text-[#6f6658]" : "text-[#c49e58]"
+                        }`}
+                      >
+                        {abilityUsed ? "Usada" : "Lista"}
                       </span>
                     </button>
                   </div>
 
-                  {/* Nombre real del amigo + Desplegable pistas/secreto */}
+                  {/* Nombre real + Detalles */}
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
@@ -607,7 +579,9 @@ export default function AdminDashboard() {
                         }))
                       }
                       onBlur={() => {
-                        if ((nameDrafts[p.id] || "") !== (p.player_real_name || "")) {
+                        if (
+                          (nameDrafts[p.id] || "") !== (p.player_real_name || "")
+                        ) {
                           runAction({
                             action: "set_player_name",
                             playerId: p.id,
@@ -615,55 +589,46 @@ export default function AdminDashboard() {
                           });
                         }
                       }}
-                      className="flex-1 rounded-lg bg-[#0d0f16] border border-[#c9a24b]/20 px-2.5 py-1.5 text-xs text-[#f3ead8] placeholder:text-[#5c5448] focus:outline-none focus:border-[#c9a24b]/50"
+                      className="flex-1 bg-transparent border-b hairline py-1.5 text-xs text-[#efe6d5] placeholder:text-[#574f43] focus:outline-none focus:border-[#c49e58]"
                     />
                     <button
                       onClick={() =>
                         setExpandedPlayerId(expanded ? null : p.id)
                       }
-                      className="px-3 py-1.5 rounded-lg bg-[#191c28] border border-[#c9a24b]/25 text-[11px] text-[#e2c278] cursor-pointer"
+                      className="px-3 py-1.5 border hairline font-mono text-[10px] uppercase tracking-wider text-[#c49e58] cursor-pointer"
                     >
                       {expanded
-                        ? "Ocultar"
-                        : `Detalles (${(p.clues || []).length})`}
+                        ? "Cerrar"
+                        : `Pistas (${(p.clues || []).length})`}
                     </button>
                   </div>
 
                   {expanded && (
-                    <div className="pt-2 border-t border-[#c9a24b]/15 space-y-2.5 text-xs">
-                      <div className="rounded-xl bg-[#0e1017] p-2.5 border border-[#c9a24b]/15">
-                        <span className="text-[10px] uppercase tracking-wider text-[#c9a24b] block">
-                          Secreto personal:
-                        </span>
-                        <p className="text-[#d2c5ae] mt-0.5">{p.secret}</p>
-                      </div>
+                    <div className="pt-2 space-y-2.5 text-xs">
+                      <p className="text-[#a69a86] bg-[#161412] p-2.5 border hairline">
+                        <strong className="text-[#c49e58] font-mono text-[10px] uppercase block mb-0.5">
+                          Secreto personal
+                        </strong>
+                        {p.secret}
+                      </p>
 
-                      <div className="space-y-1.5">
-                        <p className="text-[10px] uppercase tracking-wider text-[#c9a24b]">
-                          Pistas asignadas ({(p.clues || []).length}):
-                        </p>
+                      <div className="divide-y hairline border-t hairline">
                         {(p.clues || []).map((c) => (
                           <div
                             key={c.id}
-                            className="flex items-start justify-between gap-2 rounded-xl bg-[#0e1017] p-2.5 border border-[#c9a24b]/15"
+                            className="py-2 flex items-start justify-between gap-2"
                           >
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-mono font-bold text-[#e2c278]">
-                                  {c.id}
-                                </span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1b1e2b] text-[#b5a78c]">
-                                  {c.access_type === "owned"
-                                    ? "En mano"
-                                    : "Solo vista"}
-                                </span>
-                                {c.is_humo && (
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#4a2b10] text-amber-300">
-                                    HUMO
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-[11px] text-[#c7baa3] mt-1">
+                              <span className="font-mono text-[11px] text-[#c49e58] mr-2">
+                                {c.id}
+                              </span>
+                              <span className="font-mono text-[10px] uppercase text-[#8a7f6d]">
+                                {c.access_type === "owned"
+                                  ? "En mano"
+                                  : "Vista"}
+                                {c.is_humo ? " · Humo" : ""}
+                              </span>
+                              <p className="text-[11px] text-[#d4c9b6] mt-0.5">
                                 {c.text}
                               </p>
                             </div>
@@ -679,7 +644,7 @@ export default function AdminDashboard() {
                                   `Pista ${c.id} retirada.`
                                 )
                               }
-                              className="p-1.5 rounded-lg text-[#9c8f77] hover:text-[#ff8f9f] cursor-pointer"
+                              className="p-1.5 text-[#6f6658] hover:text-[#e07a84] cursor-pointer"
                               title="Retirar pista"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -696,71 +661,64 @@ export default function AdminDashboard() {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 2: VENTANILLA (ENTREGAR PISTAS AL AZAR O MANUAL) */}
+        {/* TAB 2: VENTANILLA */}
         {/* ============================================================ */}
         {activeTab === "ventanilla" && (
-          <div className="space-y-4">
-            {/* Selector de jugador y modo */}
-            <section className="dossier-card rounded-2xl p-4 space-y-3">
-              <h2 className="font-serif text-sm uppercase tracking-wider text-[#e2c278] flex items-center gap-2">
-                <Dice5 className="w-4 h-4" />
+          <div className="space-y-6">
+            {/* Ventanilla rápida al azar */}
+            <section className="space-y-3.5 pb-5 border-b hairline">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
                 Ventanilla Rápida (Al azar por categoría)
               </h2>
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#9c8f77] mb-1">
-                  ¿A qué invitado atiendes?
-                </label>
-                <select
-                  value={selectedPlayerId}
-                  onChange={(e) => setSelectedPlayerId(Number(e.target.value))}
-                  className="w-full rounded-xl bg-[#0e1017] border border-[#c9a24b]/35 px-3 py-2.5 text-xs text-[#f6eedc]"
-                >
-                  {players.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.code} — {p.role_name}
-                      {p.player_real_name ? ` (${p.player_real_name})` : ""} · 🪙{" "}
-                      {p.coins}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <select
+                value={selectedPlayerId}
+                onChange={(e) => setSelectedPlayerId(Number(e.target.value))}
+                className="w-full bg-[#161412] border hairline px-3 py-2.5 text-sm text-[#efe6d5]"
+              >
+                {players.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} — {p.role_name}
+                    {p.player_real_name ? ` (${p.player_real_name})` : ""} ·{" "}
+                    {p.coins} fichas
+                  </option>
+                ))}
+              </select>
 
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => setVentanillaMode("view")}
-                  className={`py-2.5 rounded-xl text-xs font-medium border cursor-pointer ${
+                  className={`py-2.5 text-xs font-mono uppercase tracking-wider border cursor-pointer ${
                     ventanillaMode === "view"
-                      ? "bg-[#c9a24b] text-[#14110b] border-[#e2c278]"
-                      : "bg-[#0f1119] border-[#c9a24b]/25 text-[#b5a78c]"
+                      ? "bg-[#c49e58] text-[#100f0d] border-[#c49e58] font-semibold"
+                      : "border hairline text-[#a69a86]"
                   }`}
                 >
-                  👁️ Ver (1 ficha)
+                  Ver (1 ficha)
                 </button>
                 <button
                   onClick={() => setVentanillaMode("buy")}
-                  className={`py-2.5 rounded-xl text-xs font-medium border cursor-pointer ${
+                  className={`py-2.5 text-xs font-mono uppercase tracking-wider border cursor-pointer ${
                     ventanillaMode === "buy"
-                      ? "bg-[#8b1e2d] text-[#fde2e6] border-[#e65c6f]"
-                      : "bg-[#0f1119] border-[#c9a24b]/25 text-[#b5a78c]"
+                      ? "bg-[#7c1d26] text-[#efe6d5] border-[#8f2430] font-semibold"
+                      : "border hairline text-[#a69a86]"
                   }`}
                 >
-                  🏷️ Comprar y Tachar (2)
+                  Comprar y Tachar (2)
                 </button>
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-[#d2c5ae] cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[#a69a86] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={deductCoins}
                   onChange={(e) => setDeductCoins(e.target.checked)}
-                  className="accent-[#c9a24b] w-4 h-4"
+                  className="accent-[#c49e58] w-4 h-4"
                 />
-                Descontar fichas automáticamente al entregar
+                Descontar fichas automáticamente
               </label>
 
-              {/* Botones de las 4 categorías */}
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2.5">
                 {VENTANILLA_CATEGORIES.map((cat) => {
                   const availCount = clues.filter(
                     (c) =>
@@ -786,18 +744,16 @@ export default function AdminDashboard() {
                             "ok",
                             `Entregada ${res.clue.id} (${cat}${
                               res.clue.is_humo ? " · HUMO" : " · REAL"
-                            }) en modo ${
-                              ventanillaMode === "buy" ? "COMPRADA" : "VISTA"
-                            }.`
+                            }).`
                           );
                         }
                       }}
-                      className="rounded-xl bg-[#161926] hover:bg-[#202436] border border-[#c9a24b]/40 p-3 text-left transition disabled:opacity-40 cursor-pointer"
+                      className="bg-[#161412] hover:bg-[#1e1b17] border hairline p-3.5 text-left transition disabled:opacity-40 cursor-pointer"
                     >
-                      <p className="font-serif text-sm font-bold text-[#f6eedc]">
+                      <p className="font-serif text-base font-semibold text-[#efe6d5]">
                         {cat}
                       </p>
-                      <p className="text-[11px] text-[#c9a24b] mt-0.5">
+                      <p className="font-mono text-[10px] text-[#c49e58] mt-0.5">
                         {availCount} disponibles
                       </p>
                     </button>
@@ -805,7 +761,6 @@ export default function AdminDashboard() {
                 })}
               </div>
 
-              {/* Expediente de víctima */}
               <button
                 disabled={busy || victimFolderCount === 0}
                 onClick={async () => {
@@ -821,25 +776,23 @@ export default function AdminDashboard() {
                     );
                   }
                 }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#2a0e16]/70 border border-[#e65c6f]/45 text-xs font-medium text-[#ffd0d7] disabled:opacity-40 cursor-pointer"
+                className="w-full py-2.5 px-4 border border-[#8f2430]/60 text-xs font-mono uppercase tracking-wider text-[#e07a84] disabled:opacity-35 cursor-pointer"
               >
-                ☠️ Ver pista al azar del Expediente de Víctima ({victimFolderCount}{" "}
-                disponibles · 1 ficha)
+                Expediente de Víctima ({victimFolderCount} disp. · 1 ficha)
               </button>
             </section>
 
-            {/* Crear pista o rumor personalizado (Astrólogo / improvisación) */}
-            <section className="dossier-card rounded-2xl p-4 space-y-3">
+            {/* Crear pista personalizada */}
+            <section className="pb-5 border-b hairline space-y-3">
               <button
                 type="button"
                 onClick={() => setShowCreateClue((v) => !v)}
                 className="w-full flex items-center justify-between text-left cursor-pointer"
               >
-                <span className="font-serif text-sm uppercase tracking-wider text-[#e2c278] flex items-center gap-2">
-                  <Plus className="w-4 h-4" />
-                  Crear Pista / Rumor Personalizado
+                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#c49e58]">
+                  + Crear Pista o Rumor Personalizado
                 </span>
-                <span className="text-xs text-[#9c8f77]">
+                <span className="font-mono text-[10px] text-[#6f6658]">
                   {showCreateClue ? "Cerrar" : "Abrir"}
                 </span>
               </button>
@@ -858,86 +811,81 @@ export default function AdminDashboard() {
                           ? selectedPlayerId
                           : null,
                       },
-                      "Pista/rumor personalizado creado."
+                      "Pista/rumor creado."
                     );
                     if (res?.ok) {
                       setNewClueText("");
                       setShowCreateClue(false);
                     }
                   }}
-                  className="space-y-3 pt-2 border-t border-[#c9a24b]/15"
+                  className="space-y-3 pt-2"
                 >
                   <div className="grid grid-cols-2 gap-2">
                     <select
                       value={newClueCategory}
                       onChange={(e) => setNewClueCategory(e.target.value)}
-                      className="rounded-xl bg-[#0e1017] border border-[#c9a24b]/30 px-3 py-2 text-xs text-[#f6eedc]"
+                      className="bg-[#161412] border hairline px-3 py-2 text-xs text-[#efe6d5]"
                     >
                       {["Arma", "Sitio", "Móvil", "Sospechoso"].map((c) => (
                         <option key={c} value={c}>
-                          Categoría: {c}
+                          {c}
                         </option>
                       ))}
                     </select>
-
                     <button
                       type="button"
                       onClick={() => setNewClueIsHumo((v) => !v)}
-                      className={`rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer ${
-                        newClueIsHumo
-                          ? "bg-amber-950/70 border-amber-500/45 text-amber-200"
-                          : "bg-emerald-950/70 border-emerald-500/45 text-emerald-200"
-                      }`}
+                      className="bg-[#161412] border hairline px-3 py-2 font-mono text-[11px] uppercase text-[#c49e58] cursor-pointer"
                     >
-                      {newClueIsHumo ? "Tipo: HUMO / Rumor" : "Tipo: REAL"}
+                      {newClueIsHumo ? "Tipo: Humo" : "Tipo: Real"}
                     </button>
                   </div>
 
                   <textarea
                     rows={3}
-                    placeholder="Escribe el texto de la pista o el rumor falso del Astrólogo..."
+                    placeholder="Texto de la pista o rumor falso del Astrólogo..."
                     value={newClueText}
                     onChange={(e) => setNewClueText(e.target.value)}
-                    className="w-full rounded-xl bg-[#0e1017] border border-[#c9a24b]/25 p-3 text-xs text-[#f6eedc] placeholder:text-[#5c5448]"
+                    className="w-full bg-[#161412] border hairline p-3 text-sm text-[#efe6d5] placeholder:text-[#574f43]"
                   />
 
-                  <label className="flex items-center gap-2 text-xs text-[#d2c5ae] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-[#a69a86] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={newClueSendDirect}
                       onChange={(e) => setNewClueSendDirect(e.target.checked)}
-                      className="accent-[#c9a24b] w-4 h-4"
+                      className="accent-[#c49e58] w-4 h-4"
                     />
-                    Enviar directamente al invitado seleccionado arriba
+                    Enviar directo al invitado seleccionado
                   </label>
 
                   <button
                     type="submit"
                     disabled={busy || !newClueText.trim()}
-                    className="w-full py-2.5 rounded-xl bg-[#c9a24b] text-[#14110b] font-serif font-semibold text-xs uppercase tracking-wider disabled:opacity-40 cursor-pointer"
+                    className="w-full py-2.5 bg-[#c49e58] text-[#100f0d] font-serif font-semibold text-sm disabled:opacity-40 cursor-pointer"
                   >
-                    Guardar y Crear Pista
+                    Guardar y Crear
                   </button>
                 </form>
               )}
             </section>
 
-            {/* Lista Maestra manual (P-01 a P-30 + I-01 a I-20) */}
-            <section className="dossier-card rounded-2xl p-4 space-y-3">
-              <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                Lista Maestra (Entrega Manual / Robos / Intercambios)
+            {/* Lista Maestra manual */}
+            <section className="space-y-3">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Lista Maestra (Manual / Editar)
               </h3>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2 border-b hairline pb-2">
                 {["Arma", "Sitio", "Móvil", "Sospechoso", "Caso", "Secreto"].map(
                   (cat) => (
                     <button
                       key={cat}
                       onClick={() => setClueCategoryFilter(cat)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer ${
+                      className={`px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider border cursor-pointer ${
                         clueCategoryFilter === cat
-                          ? "bg-[#c9a24b] text-[#14110b] border-[#e2c278]"
-                          : "bg-[#0f1119] border-[#c9a24b]/20 text-[#b5a78c]"
+                          ? "bg-[#c49e58] text-[#100f0d] border-[#c49e58]"
+                          : "border hairline text-[#8a7f6d]"
                       }`}
                     >
                       {cat}
@@ -946,78 +894,64 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              <div className="space-y-2">
+              <div className="divide-y hairline">
                 {clues
                   .filter((c) => c.category === clueCategoryFilter)
                   .map((c) => (
                     <div
                       key={c.id}
-                      className={`rounded-xl p-3 border text-xs space-y-2 ${
-                        c.is_bought
-                          ? "bg-[#1a1316]/70 border-[#e65c6f]/30 opacity-70"
-                          : "bg-[#0f1119] border-[#c9a24b]/20"
+                      className={`py-3.5 space-y-2 text-xs ${
+                        c.is_bought ? "opacity-55" : ""
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-mono font-bold text-[#e2c278]">
-                            {c.id}
-                          </span>
-                          {c.is_humo ? (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300">
-                              HUMO
-                            </span>
-                          ) : (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/70 border border-emerald-500/35 text-emerald-300">
-                              REAL
-                            </span>
-                          )}
-                          {c.is_bought && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#8b1e2d] text-[#fde2e6]">
-                              TACHADA
-                            </span>
-                          )}
-                          {c.in_victim_folder && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#3a0d16] text-[#ff9aa9]">
-                              EXP. VÍCTIMA
-                            </span>
-                          )}
-                        </div>
+                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
+                        <span className="text-[#c49e58] font-semibold">
+                          {c.id}
+                        </span>
+                        <span className="text-[#8a7f6d]">
+                          {c.is_humo ? "Humo" : "Real"}
+                        </span>
+                        {c.is_bought && (
+                          <span className="text-[#e07a84]">· Tachada</span>
+                        )}
+                        {c.in_victim_folder && (
+                          <span className="text-[#e07a84]">· Exp. Víctima</span>
+                        )}
                       </div>
 
                       <p
-                        className={`text-[#e7dcc7] leading-relaxed ${
-                          c.is_bought ? "line-through text-[#9c8f77]" : ""
+                        className={`text-sm text-[#efe6d5] leading-relaxed ${
+                          c.is_bought ? "line-through text-[#8a7f6d]" : ""
                         }`}
                       >
                         {c.text}
                       </p>
 
                       {editingClueId === c.id && (
-                        <div className="space-y-2 pt-2 border-t border-[#c9a24b]/15">
+                        <div className="space-y-2 pt-2">
                           <textarea
                             rows={2}
                             value={editClueText}
                             onChange={(e) => setEditClueText(e.target.value)}
-                            className="w-full rounded-lg bg-[#090b10] border border-[#c9a24b]/35 p-2 text-xs text-[#f6eedc]"
+                            className="w-full bg-[#161412] border hairline p-2.5 text-sm text-[#efe6d5]"
                           />
                           <div className="flex items-center justify-between gap-2">
-                            <label className="flex items-center gap-1.5 text-[11px] text-[#d2c5ae]">
+                            <label className="flex items-center gap-1.5 text-xs text-[#a69a86]">
                               <input
                                 type="checkbox"
                                 checked={editClueIsHumo}
                                 onChange={(e) =>
                                   setEditClueIsHumo(e.target.checked)
                                 }
-                                className="accent-[#c9a24b]"
+                                className="accent-[#c49e58]"
                               />
                               Es Humo
                             </label>
-                            <div className="flex gap-1.5">
+                            <div className="flex gap-2">
                               <button
                                 type="button"
                                 onClick={() => setEditingClueId(null)}
-                                className="px-2.5 py-1 rounded-lg bg-[#1c1f2e] text-[11px] text-[#b5a78c] cursor-pointer"
+                                className="px-3 py-1 border hairline text-xs text-[#a69a86] cursor-pointer"
                               >
                                 Cancelar
                               </button>
@@ -1036,7 +970,7 @@ export default function AdminDashboard() {
                                   );
                                   if (res?.ok) setEditingClueId(null);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-[#c9a24b] text-[#14110b] font-semibold text-[11px] cursor-pointer"
+                                className="px-3 py-1 bg-[#c49e58] text-[#100f0d] font-semibold text-xs cursor-pointer"
                               >
                                 Guardar
                               </button>
@@ -1045,7 +979,7 @@ export default function AdminDashboard() {
                         </div>
                       )}
 
-                      <div className="flex flex-wrap gap-1.5 pt-1">
+                      <div className="flex flex-wrap gap-2 pt-1">
                         <button
                           disabled={busy}
                           onClick={() =>
@@ -1057,12 +991,12 @@ export default function AdminDashboard() {
                                 mode: "view",
                                 deductCoins,
                               },
-                              `Pista ${c.id} enviada (Solo vista).`
+                              `Pista ${c.id} enviada (Vista).`
                             )
                           }
-                          className="px-2.5 py-1.5 rounded-lg bg-[#1a1d2b] border border-[#c9a24b]/30 text-[11px] text-[#e2c278] cursor-pointer"
+                          className="px-2.5 py-1.5 border hairline font-mono text-[10px] uppercase text-[#c49e58] cursor-pointer"
                         >
-                          Dar Vista
+                          Vista
                         </button>
                         {c.source === "ventanilla" && !c.is_bought && (
                           <button
@@ -1076,12 +1010,12 @@ export default function AdminDashboard() {
                                   mode: "buy",
                                   deductCoins,
                                 },
-                                `Pista ${c.id} COMPRADA y tachada.`
+                                `Pista ${c.id} comprada y tachada.`
                               )
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-[#8b1e2d]/40 border border-[#e65c6f]/45 text-[11px] text-[#ffd0d7] cursor-pointer"
+                            className="px-2.5 py-1.5 border border-[#8f2430]/60 font-mono text-[10px] uppercase text-[#e07a84] cursor-pointer"
                           >
-                            Comprar y Tachar
+                            Comprar
                           </button>
                         )}
                         <button
@@ -1095,12 +1029,12 @@ export default function AdminDashboard() {
                                 mode: "gift",
                                 deductCoins: false,
                               },
-                              `Pista ${c.id} entregada en mano (0 fichas).`
+                              `Pista ${c.id} dada en mano (0 fichas).`
                             )
                           }
-                          className="px-2.5 py-1.5 rounded-lg bg-emerald-950/50 border border-emerald-500/35 text-[11px] text-emerald-300 cursor-pointer"
+                          className="px-2.5 py-1.5 border hairline font-mono text-[10px] uppercase text-[#efe6d5] cursor-pointer"
                         >
-                          Dar en mano (0)
+                          En mano (0)
                         </button>
                         <button
                           type="button"
@@ -1109,7 +1043,7 @@ export default function AdminDashboard() {
                             setEditClueText(c.text);
                             setEditClueIsHumo(Boolean(c.is_humo));
                           }}
-                          className="px-2 py-1.5 rounded-lg bg-[#191c28] border border-[#c9a24b]/20 text-[11px] text-[#b5a78c] inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2 py-1.5 border hairline font-mono text-[10px] uppercase text-[#8a7f6d] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Pencil className="w-3 h-3" /> Editar
                         </button>
@@ -1125,7 +1059,7 @@ export default function AdminDashboard() {
                                 );
                               }
                             }}
-                            className="px-2 py-1.5 rounded-lg bg-[#2a0e16] border border-[#e65c6f]/40 text-[11px] text-[#ff9aa9] cursor-pointer"
+                            className="px-2 py-1.5 border border-[#8f2430]/60 font-mono text-[10px] uppercase text-[#e07a84] cursor-pointer"
                           >
                             Borrar
                           </button>
@@ -1139,130 +1073,117 @@ export default function AdminDashboard() {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 3: VOTACIÓN Y RANKING DE GANADORES */}
+        {/* TAB 3: URNA Y RANKING */}
         {/* ============================================================ */}
         {activeTab === "votacion" && (
-          <div className="space-y-4">
-            <section className="dossier-card rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-sm uppercase tracking-wider text-[#e2c278] flex items-center gap-2">
-                  <Crown className="w-4 h-4" />
-                  Papeletas Recibidas ({scoredAccusations.length})
-                </h2>
-              </div>
+          <section className="space-y-4">
+            <h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+              Papeletas Recibidas ({scoredAccusations.length})
+            </h2>
 
-              {scoredAccusations.length === 0 ? (
-                <p className="text-xs text-[#9c8f77] py-4 text-center">
-                  Todavía no ha entregado nadie su acusación final.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {scoredAccusations.map((entry, idx) => {
-                    const isPerfect =
-                      entry.hits === 4 &&
-                      entry.player.is_alive &&
-                      !entry.player.is_killer;
+            {scoredAccusations.length === 0 ? (
+              <p className="py-10 text-center font-serif italic text-base text-[#6f6658]">
+                Todavía no ha entregado nadie su acusación final.
+              </p>
+            ) : (
+              <div className="divide-y hairline">
+                {scoredAccusations.map((entry, idx) => {
+                  const isWinner =
+                    entry.hits === 4 &&
+                    entry.player.is_alive &&
+                    !entry.player.is_killer &&
+                    idx === 0;
 
-                    return (
-                      <div
-                        key={entry.player.id}
-                        className={`rounded-xl p-3.5 border space-y-2 ${
-                          isPerfect && idx === 0
-                            ? "bg-emerald-950/40 border-emerald-400/60"
-                            : "bg-[#0f1119] border-[#c9a24b]/20"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <p className="font-serif text-sm font-bold text-[#f6eedc]">
-                              {isPerfect && idx === 0 ? "🏆 " : ""}
-                              {entry.player.role_name}
-                              {entry.player.player_real_name
-                                ? ` (${entry.player.player_real_name})`
-                                : ""}
-                            </p>
-                            <p className="text-[11px] text-[#9c8f77]">
-                              Secretos: {entry.player.validated_secrets} · En
-                              mano: {entry.ownedCount} · Fichas:{" "}
-                              {entry.player.coins}
-                            </p>
-                          </div>
-                          <span
-                            className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg ${
-                              entry.hits === 4
-                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                                : "bg-[#1c1f2e] text-[#b5a78c]"
-                            }`}
-                          >
-                            {entry.hits}/4
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                          <p
-                            className={
-                              entry.acc.suspect === SOLUTION.suspect
-                                ? "text-emerald-300"
-                                : "text-[#d99aa4]"
-                            }
-                          >
-                            <strong>Asesino:</strong> {entry.acc.suspect}
+                  return (
+                    <div
+                      key={entry.player.id}
+                      className={`py-4 space-y-2 ${
+                        isWinner ? "border-l-2 border-[#c49e58] pl-3.5" : ""
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div>
+                          <p className="font-serif text-lg font-semibold text-[#efe6d5]">
+                            {isWinner ? "Ganador/a · " : ""}
+                            {entry.player.role_name}
+                            {entry.player.player_real_name
+                              ? ` (${entry.player.player_real_name})`
+                              : ""}
                           </p>
-                          <p
-                            className={
-                              entry.acc.weapon === SOLUTION.weapon
-                                ? "text-emerald-300"
-                                : "text-[#d99aa4]"
-                            }
-                          >
-                            <strong>Arma:</strong> {entry.acc.weapon}
-                          </p>
-                          <p
-                            className={
-                              entry.acc.site === SOLUTION.site
-                                ? "text-emerald-300"
-                                : "text-[#d99aa4]"
-                            }
-                          >
-                            <strong>Sitio:</strong> {entry.acc.site}
-                          </p>
-                          <p
-                            className={
-                              entry.acc.motive === SOLUTION.motive
-                                ? "text-emerald-300"
-                                : "text-[#d99aa4]"
-                            }
-                          >
-                            <strong>Móvil:</strong> {entry.acc.motive}
+                          <p className="font-mono text-[10px] text-[#8a7f6d]">
+                            Secretos: {entry.player.validated_secrets} · En
+                            mano: {entry.ownedCount} · Fichas:{" "}
+                            {entry.player.coins}
                           </p>
                         </div>
+                        <span className="font-mono text-sm font-semibold text-[#c49e58]">
+                          {entry.hits}/4
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          </div>
+
+                      <div className="grid grid-cols-2 gap-1 text-xs">
+                        <p
+                          className={
+                            entry.acc.suspect === SOLUTION.suspect
+                              ? "text-[#efe6d5]"
+                              : "text-[#8f2430] line-through"
+                          }
+                        >
+                          {entry.acc.suspect}
+                        </p>
+                        <p
+                          className={
+                            entry.acc.weapon === SOLUTION.weapon
+                              ? "text-[#efe6d5]"
+                              : "text-[#8f2430] line-through"
+                          }
+                        >
+                          {entry.acc.weapon}
+                        </p>
+                        <p
+                          className={
+                            entry.acc.site === SOLUTION.site
+                              ? "text-[#efe6d5]"
+                              : "text-[#8f2430] line-through"
+                          }
+                        >
+                          {entry.acc.site}
+                        </p>
+                        <p
+                          className={
+                            entry.acc.motive === SOLUTION.motive
+                              ? "text-[#efe6d5]"
+                              : "text-[#8f2430] line-through"
+                          }
+                        >
+                          {entry.acc.motive}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         )}
 
         {/* ============================================================ */}
-        {/* TAB 4: REGISTRO DE ACTIVIDAD Y REINICIO */}
+        {/* TAB 4: REGISTRO Y REINICIO */}
         {/* ============================================================ */}
         {activeTab === "registro" && (
-          <div className="space-y-4">
-            <section className="dossier-card rounded-2xl p-4 space-y-2.5">
-              <h2 className="font-serif text-sm uppercase tracking-wider text-[#e2c278] flex items-center gap-2">
-                <History className="w-4 h-4" />
-                Últimos Movimientos (Árbitros)
+          <div className="space-y-8">
+            <section className="space-y-3">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Registro de Movimientos
               </h2>
-              <div className="space-y-1.5">
+              <div className="divide-y hairline">
                 {activityLog.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/15 px-3 py-2 text-xs text-[#d2c5ae] flex items-start justify-between gap-2"
+                    className="py-2.5 text-xs text-[#d4c9b6] flex items-start justify-between gap-3"
                   >
                     <span>{item.message}</span>
-                    <span className="font-mono text-[10px] text-[#7a705d] shrink-0">
+                    <span className="font-mono text-[10px] text-[#6f6658] shrink-0">
                       {new Date(item.created_at).toLocaleTimeString("es-ES", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -1273,12 +1194,12 @@ export default function AdminDashboard() {
               </div>
             </section>
 
-            <section className="rounded-2xl bg-[#240b12]/70 border border-[#e65c6f]/40 p-4 space-y-2.5">
-              <h3 className="font-serif text-xs uppercase tracking-wider text-[#ff9aa9] flex items-center gap-2">
-                <RotateCcw className="w-4 h-4" />
-                Zona de Pruebas / Reinicio
+            <section className="border-t hairline pt-6 space-y-3">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#e07a84] flex items-center gap-1.5">
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reiniciar Partida a Cero
               </h3>
-              <p className="text-xs text-[#e5b8c0] leading-relaxed">
+              <p className="text-xs text-[#a69a86] leading-relaxed">
                 Devuelve la partida al Día 1 con 5 fichas, todos vivos, pistas
                 iniciales restauradas y libretas vacías (conserva los nombres
                 reales de los amigos).
@@ -1289,17 +1210,19 @@ export default function AdminDashboard() {
                 onClick={() => {
                   if (
                     confirm(
-                      "⚠️ ¿Seguro que quieres REINICIAR TODA LA PARTIDA a cero?"
+                      "¿Seguro que quieres REINICIAR TODA LA PARTIDA a cero?"
                     ) &&
-                    confirm("Confirmación final: se borrarán libretas, votos y pistas compradas.")
+                    confirm(
+                      "Confirmación final: se borrarán libretas, votos y pistas compradas."
+                    )
                   ) {
                     runAction(
                       { action: "reset_game" },
-                      "Partida reiniciada a cero correctamente."
+                      "Partida reiniciada a cero."
                     );
                   }
                 }}
-                className="w-full py-2.5 rounded-xl bg-[#8b1e2d] hover:bg-[#a62639] text-[#fde2e6] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="w-full py-3 bg-[#7c1d26] hover:bg-[#8f2430] text-[#efe6d5] font-mono text-xs uppercase tracking-wider cursor-pointer"
               >
                 Reiniciar Partida a Cero
               </button>
@@ -1308,9 +1231,9 @@ export default function AdminDashboard() {
         )}
       </main>
 
-      {/* Barra inferior de navegación Admin */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-t border-[#c9a24b]/25 px-2 pt-2 safe-bottom">
-        <div className="max-w-3xl mx-auto grid grid-cols-4 gap-1">
+      {/* Navegación inferior editorial */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#100f0d]/95 backdrop-blur-md border-t hairline safe-bottom">
+        <div className="max-w-2xl mx-auto grid grid-cols-4">
           {(
             [
               { id: "jugadores", label: "Invitados", icon: Users },
@@ -1329,14 +1252,14 @@ export default function AdminDashboard() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-2.5 border-t-2 -mt-px transition cursor-pointer ${
                   active
-                    ? "bg-[#c9a24b]/15 text-[#e2c278]"
-                    : "text-[#8d816b] hover:text-[#d2c5ae]"
+                    ? "border-[#c49e58] text-[#efe6d5]"
+                    : "border-transparent text-[#6f6658] hover:text-[#a69a86]"
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="text-[10px] mt-1 font-medium truncate">
+                <span className="font-mono text-[9px] uppercase tracking-wider mt-1">
                   {item.label}
                 </span>
               </button>

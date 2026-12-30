@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
+import { Cormorant_Garamond, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const cinzel = Cinzel({
+const serif = Cormorant_Garamond({
   subsets: ["latin"],
-  variable: "--font-cinzel",
+  variable: "--font-serif",
   weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
 });
 
 const inter = Inter({
@@ -19,16 +20,16 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "El Crimen de las Campanadas en Cómpeta",
+  title: "El Crimen de las Campanadas · Cómpeta",
   description:
-    "Expediente interactivo de misterio para Nochevieja en Cómpeta. Descubre al asesino antes de que sea tarde.",
+    "Expediente privado del crimen en el Cortijo La Viña de las Estrellas, Nochevieja en Cómpeta.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#0c0d12",
+  themeColor: "#100f0d",
 };
 
 export default function RootLayout({
@@ -39,9 +40,9 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${cinzel.variable} ${inter.variable} ${mono.variable} dark`}
+      className={`${serif.variable} ${inter.variable} ${mono.variable} dark`}
     >
-      <body className="min-h-screen bg-[#0c0d12] text-[#f3ead8] font-sans antialiased selection:bg-[#8b1e2d] selection:text-[#f3ead8]">
+      <body className="min-h-screen bg-[#100f0d] text-[#efe6d5] font-sans antialiased selection:bg-[#7c1d26] selection:text-[#efe6d5]">
         {children}
       </body>
     </html>

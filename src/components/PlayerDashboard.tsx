@@ -3,26 +3,17 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   BookOpen,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Coins,
   Eye,
   EyeOff,
-  FileSearch,
-  Flame,
+  FileText,
   Gavel,
-  HelpCircle,
-  Lock,
   LogOut,
   RefreshCw,
   ScrollText,
-  Skull,
-  Sparkles,
-  UserCheck,
-  X,
+  User,
 } from "lucide-react";
 import { getSupabaseBrowser } from "@/lib/supabase-client";
 import {
@@ -32,6 +23,7 @@ import {
   SUSPECTS,
   WEAPONS,
 } from "@/lib/game-data";
+import { STORY_CASE } from "@/lib/story-data";
 import type {
   GameState,
   MarkStatus,
@@ -46,7 +38,7 @@ interface RosterItem {
   is_alive: boolean;
 }
 
-type TabId = "expediente" | "pistas" | "libreta" | "acusacion";
+type TabId = "caso" | "ficha" | "pistas" | "libreta" | "acusar";
 
 function cycleStatus(current: MarkStatus | undefined): MarkStatus {
   if (!current || current === "none") return "discarded";
@@ -64,19 +56,17 @@ export default function PlayerDashboard({ code }: { code: string }) {
   const [roster, setRoster] = useState<RosterItem[]>([]);
   const [victimCluesCount, setVictimCluesCount] = useState(0);
 
-  const [activeTab, setActiveTab] = useState<TabId>("expediente");
+  const [activeTab, setActiveTab] = useState<TabId>("ficha");
   const [showSecret, setShowSecret] = useState(false);
   const [showKillerBrief, setShowKillerBrief] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [clueFilter, setClueFilter] = useState<"all" | "owned" | "viewed">("all");
 
-  // Notebook local state + debounced auto-save
   const [notebook, setNotebook] = useState<NotebookData>({});
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const notebookInitRef = useRef(false);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Accusation form state
   const [accSuspect, setAccSuspect] = useState("");
   const [accWeapon, setAccWeapon] = useState("");
   const [accSite, setAccSite] = useState("");
@@ -96,7 +86,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
         );
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error || "No se pudo cargar tu personaje.");
+          setError(data.error || "No se pudo cargar tu expediente.");
           setLoading(false);
           setRefreshing(false);
           return;
@@ -132,7 +122,6 @@ export default function PlayerDashboard({ code }: { code: string }) {
     fetchPlayerState(false);
   }, [fetchPlayerState]);
 
-  // Realtime subscription to game_state
   useEffect(() => {
     const supabase = getSupabaseBrowser();
     if (!supabase) return;
@@ -172,7 +161,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
         });
         if (res.ok) {
           setSaveState("saved");
-          setTimeout(() => setSaveState("idle"), 1800);
+          setTimeout(() => setSaveState("idle"), 1600);
         }
       } catch {
         setSaveState("idle");
@@ -189,9 +178,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),
       });
-      if (res.ok) {
-        await fetchPlayerState(true);
-      }
+      if (res.ok) await fetchPlayerState(true);
     } finally {
       setRefreshing(false);
     }
@@ -201,7 +188,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
     e.preventDefault();
     setAccFeedback("");
     if (!accSuspect || !accWeapon || !accSite || !accMotive) {
-      setAccFeedback("Debes seleccionar los 4 ejes antes de lacrar la papeleta.");
+      setAccFeedback("Selecciona los 4 ejes antes de lacrar la papeleta.");
       return;
     }
 
@@ -220,13 +207,13 @@ export default function PlayerDashboard({ code }: { code: string }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setAccFeedback(data.error || "No se pudo enviar la acusación.");
+        setAccFeedback(data.error || "No se pudo entregar la papeleta.");
       } else {
-        setAccFeedback("¡Papeleta lacrada y entregada a los árbitros!");
+        setAccFeedback("Papeleta lacrada y entregada a los árbitros.");
         await fetchPlayerState(true);
       }
     } catch {
-      setAccFeedback("Error de conexión al enviar tu acusación.");
+      setAccFeedback("Error de conexión al entregar tu acusación.");
     } finally {
       setAccSubmitting(false);
     }
@@ -240,23 +227,22 @@ export default function PlayerDashboard({ code }: { code: string }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-[#c9a24b]">
-        <RefreshCw className="w-7 h-7 animate-spin" />
-        <p className="font-serif text-sm tracking-widest uppercase">
-          Abriendo expediente...
-        </p>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-[#a69a86]">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#c49e58]" />
+        <p className="font-serif italic text-base">Abriendo expediente...</p>
       </div>
     );
   }
 
   if (error || !player || !gameState) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-5 text-center gap-4">
-        <AlertTriangle className="w-10 h-10 text-[#e65c6f]" />
-        <p className="text-sm text-[#f3ead8]">{error || "Error desconocido"}</p>
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center gap-4">
+        <p className="font-serif text-lg text-[#efe6d5]">
+          {error || "No se pudo cargar el expediente."}
+        </p>
         <button
           onClick={() => router.push("/")}
-          className="px-5 py-2.5 rounded-xl bg-[#c9a24b] text-[#14110b] font-serif text-sm font-semibold cursor-pointer"
+          className="px-5 py-2.5 bg-[#c49e58] text-[#100f0d] font-serif font-semibold text-sm cursor-pointer"
         >
           Volver al inicio
         </button>
@@ -279,50 +265,50 @@ export default function PlayerDashboard({ code }: { code: string }) {
       : player.clues || [];
 
   return (
-    <div className="min-h-screen pb-28">
-      {/* Cabecera fija */}
-      <header className="sticky top-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-b border-[#c9a24b]/25 px-4 py-3">
-        <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
+    <div className="min-h-screen bg-[#100f0d] text-[#efe6d5] pb-24">
+      {/* Cabecera minimalista */}
+      <header className="sticky top-0 z-30 bg-[#100f0d]/95 backdrop-blur-md border-b hairline px-4 py-3">
+        <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-[#c9a24b]/15 border border-[#c9a24b]/35 text-[10px] font-mono uppercase tracking-wider text-[#e2c278]">
-                Día {gameState.current_day}
+            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em]">
+              <span className="text-[#c49e58]">Día {gameState.current_day}</span>
+              <span className="text-[#474036]">·</span>
+              <span
+                className={
+                  player.is_alive ? "text-[#a69a86]" : "text-[#d96b75]"
+                }
+              >
+                {player.is_alive ? "En juego" : "Eliminado"}
               </span>
-              {player.is_alive ? (
-                <span className="px-2 py-0.5 rounded-md bg-emerald-950/70 border border-emerald-500/35 text-[10px] uppercase tracking-wider text-emerald-300">
-                  Vivo
-                </span>
-              ) : (
-                <span className="px-2 py-0.5 rounded-md bg-[#8b1e2d]/40 border border-[#e65c6f]/50 text-[10px] uppercase tracking-wider text-[#f7b2bc] inline-flex items-center gap-1">
-                  <Skull className="w-3 h-3" /> Eliminado
-                </span>
-              )}
             </div>
-            <h1 className="font-serif text-sm sm:text-base text-[#f6eedc] font-semibold truncate mt-1">
+            <p className="font-serif text-lg font-semibold text-[#efe6d5] truncate leading-tight mt-0.5">
               {player.role_name}
-            </h1>
+            </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a1c28] border border-[#c9a24b]/40">
-              <Coins className="w-4 h-4 text-[#e2c278]" />
-              <span className="font-mono font-bold text-sm text-[#f6eedc]">
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="text-right pr-2 border-r hairline">
+              <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#a69a86]">
+                Fichas
+              </p>
+              <p className="font-mono text-base font-semibold text-[#c49e58] leading-none mt-0.5">
                 {player.coins}
-              </span>
+              </p>
             </div>
 
             <button
               onClick={() => fetchPlayerState(true)}
               aria-label="Actualizar"
-              className="p-2 rounded-xl bg-[#1a1c28] border border-[#c9a24b]/20 text-[#c9a24b] hover:bg-[#232636] cursor-pointer"
+              className="p-1.5 text-[#a69a86] hover:text-[#efe6d5] cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-4 h-4 ${refreshing ? "animate-spin text-[#c49e58]" : ""}`}
+              />
             </button>
-
             <button
               onClick={handleLogout}
               aria-label="Salir"
-              className="p-2 rounded-xl bg-[#1a1c28] border border-[#c9a24b]/20 text-[#9c8f77] hover:text-[#f3ead8] cursor-pointer"
+              className="p-1.5 text-[#6f6658] hover:text-[#efe6d5] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -330,270 +316,359 @@ export default function PlayerDashboard({ code }: { code: string }) {
         </div>
       </header>
 
-      <main className="max-w-xl mx-auto px-4 pt-4 space-y-4">
-        {/* Banner de anuncio de los árbitros */}
+      <main className="max-w-lg mx-auto px-5 pt-5 space-y-6">
+        {/* Aviso editorial de la mansión */}
         {gameState.last_announcement && (
-          <div className="rounded-xl bg-gradient-to-r from-[#8b1e2d]/30 via-[#2a151d]/80 to-[#181924] border border-[#c12f42]/45 px-4 py-3 text-xs text-[#f6dde1] leading-relaxed">
-            <span className="font-serif uppercase tracking-wider text-[10px] text-[#e2c278] block mb-0.5">
-              Aviso de la Mansión
-            </span>
-            {gameState.last_announcement}
+          <div className="border-l-2 border-[#8f2430] pl-3.5 py-1">
+            <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#c49e58]">
+              Último aviso
+            </p>
+            <p className="text-xs text-[#d9cebc] mt-1 leading-relaxed">
+              {gameState.last_announcement}
+            </p>
           </div>
         )}
 
-        {/* Aviso si el jugador ha sido eliminado */}
+        {/* Aviso si el jugador está eliminado */}
         {!player.is_alive && (
-          <div className="rounded-xl bg-[#3a0d16]/70 border border-[#e65c6f]/50 p-4 text-xs text-[#fbd3d9] space-y-1">
-            <div className="flex items-center gap-2 font-serif text-sm text-[#ff8f9f] font-semibold">
-              <Skull className="w-4 h-4" />
-              Has sido asesinado/a en la casa rural
-            </div>
-            <p className="leading-relaxed">
-              Tus pistas han pasado al <strong>Expediente de Víctima</strong>.
-              Recuerda la regla de fantasmas: no puedes comerciar, votar ni dar
-              pistas o ayudar a ningún jugador vivo.
+          <div className="bg-[#7c1d26]/20 border border-[#7c1d26]/60 px-4 py-3.5 space-y-1">
+            <p className="font-serif text-base font-semibold text-[#e68a93]">
+              Has sido asesinado/a en el cortijo
+            </p>
+            <p className="text-xs text-[#d9cebc] leading-relaxed">
+              Tus pistas han pasado al Expediente de Víctima. Regla de fantasmas:
+              no puedes comerciar, votar ni dar pistas a ningún invitado vivo.
             </p>
           </div>
         )}
 
         {/* ============================================================ */}
-        {/* TAB 1: EXPEDIENTE (MI PERSONAJE) */}
+        {/* TAB 1: EL CASO (HISTORIA, CRONOLOGÍA, ESTANCIAS Y RETRATOS) */}
         {/* ============================================================ */}
-        {activeTab === "expediente" && (
-          <div className="space-y-4">
-            {/* Tarjeta de identidad */}
-            <section className="dossier-card rounded-2xl p-5 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#c9a24b]">
-                    Expediente · {player.code}
-                  </p>
-                  <h2 className="font-serif text-xl text-[#f6eedc] font-bold mt-0.5">
-                    {player.role_name}
-                  </h2>
-                  {player.player_real_name && (
-                    <p className="text-xs text-[#9c8f77] mt-0.5">
-                      Interpretado por: {player.player_real_name}
-                    </p>
-                  )}
-                </div>
+        {activeTab === "caso" && (
+          <article className="space-y-8 pb-4">
+            {/* Cabecera ilustrada */}
+            <div className="-mx-5 relative h-44 overflow-hidden border-y hairline">
+              <img
+                src="/images/manor-competa.jpg"
+                alt={STORY_CASE.manorName}
+                className="w-full h-full object-cover opacity-85"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#100f0d] via-[#100f0d]/40 to-transparent" />
+              <div className="absolute bottom-3 left-5 right-5">
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#c49e58]">
+                  {STORY_CASE.location} · {STORY_CASE.date}
+                </p>
+                <h2 className="font-serif text-2xl font-semibold text-[#efe6d5]">
+                  {STORY_CASE.manorName}
+                </h2>
               </div>
+            </div>
 
-              <p className="text-xs text-[#d2c5ae] italic leading-relaxed border-l-2 border-[#c9a24b]/50 pl-3">
-                «{player.tone}»
+            {/* Cita de la víctima */}
+            <blockquote className="border-l-2 border-[#c49e58]/60 pl-4 space-y-1.5">
+              <p className="font-serif italic text-lg text-[#efe6d5] leading-snug">
+                {STORY_CASE.openingQuote}
               </p>
+              <footer className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#a69a86]">
+                — {STORY_CASE.victimName}, {STORY_CASE.victimTitle}
+              </footer>
+            </blockquote>
 
-              <div className="flex flex-wrap gap-2 pt-1">
-                <span className="text-[11px] px-2.5 py-1 rounded-lg bg-[#0f1119] border border-[#c9a24b]/25 text-[#d9b86c]">
-                  Móviles posibles: <strong>{player.possible_motives}</strong>
-                </span>
+            {/* Crónica del crimen */}
+            <section className="space-y-3">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Crónica de la Noche
+              </h3>
+              <div className="space-y-3 text-sm text-[#d4c9b6] leading-relaxed">
+                {STORY_CASE.synopsis.map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
               </div>
             </section>
 
-            {/* Tarjeta secreta del ASESINO (solo visible para el Asesino, oculta tras toque) */}
+            {/* Cronología vertical */}
+            <section className="space-y-4 pt-4 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Cronología Oficial
+              </h3>
+              <ol className="space-y-4 border-l hairline pl-4 ml-1">
+                {STORY_CASE.timeline.map((item) => {
+                  const isCritical = "critical" in item && item.critical;
+                  return (
+                    <li key={item.time} className="relative">
+                      <span
+                        className={`absolute -left-[21px] top-1.5 w-2 h-2 rounded-full ${
+                          isCritical ? "bg-[#8f2430]" : "bg-[#c49e58]/70"
+                        }`}
+                      />
+                      <p
+                        className={`font-mono text-xs font-semibold ${
+                          isCritical ? "text-[#e07a84]" : "text-[#c49e58]"
+                        }`}
+                      >
+                        {item.time}
+                      </p>
+                      <p className="font-serif text-base font-semibold text-[#efe6d5] mt-0.5">
+                        {item.title}
+                      </p>
+                      <p className="text-xs text-[#a69a86] leading-relaxed mt-0.5">
+                        {item.detail}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+
+            {/* Las 6 estancias */}
+            <section className="space-y-3 pt-4 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Las 6 Estancias del Cortijo
+              </h3>
+              <div className="divide-y hairline">
+                {STORY_CASE.rooms.map((room) => (
+                  <div key={room.name} className="py-2.5">
+                    <p className="font-serif text-base font-semibold text-[#efe6d5]">
+                      {room.name}
+                    </p>
+                    <p className="text-xs text-[#a69a86] leading-relaxed mt-0.5">
+                      {room.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Galería de los 10 invitados */}
+            <section className="space-y-3 pt-4 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Los Diez Invitados
+              </h3>
+              <div className="grid grid-cols-2 gap-3.5">
+                {roster.map((r) => (
+                  <div
+                    key={r.id}
+                    className={`space-y-1.5 ${!r.is_alive ? "opacity-55" : ""}`}
+                  >
+                    <div className="relative aspect-square overflow-hidden portrait-frame bg-[#181613]">
+                      <img
+                        src={`/images/characters/${r.id}.jpg`}
+                        alt={r.role_name}
+                        className={`w-full h-full object-cover ${
+                          !r.is_alive ? "grayscale" : ""
+                        }`}
+                      />
+                      {!r.is_alive && (
+                        <div className="absolute inset-0 bg-[#100f0d]/55 flex items-center justify-center">
+                          <span className="border border-[#e07a84] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#e07a84] -rotate-6 bg-[#100f0d]/85">
+                            Víctima
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-serif text-sm font-semibold text-[#efe6d5] leading-tight">
+                        {r.role_name}
+                      </p>
+                      {r.player_real_name && (
+                        <p className="text-[11px] text-[#a69a86]">
+                          {r.player_real_name}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </article>
+        )}
+
+        {/* ============================================================ */}
+        {/* TAB 2: FICHA (MI PERSONAJE) */}
+        {/* ============================================================ */}
+        {activeTab === "ficha" && (
+          <div className="space-y-6 pb-4">
+            {/* Retrato + cabecera de personaje */}
+            <section className="flex items-start gap-4">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 overflow-hidden portrait-frame bg-[#181613]">
+                <img
+                  src={`/images/characters/${player.id}.jpg`}
+                  alt={player.role_name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="min-w-0 space-y-1.5 pt-0.5">
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#c49e58]">
+                  Expediente {player.code}
+                </p>
+                <h2 className="font-serif text-2xl font-semibold text-[#efe6d5] leading-tight">
+                  {player.role_name}
+                </h2>
+                <p className="text-xs text-[#a69a86]">
+                  Móviles posibles:{" "}
+                  <span className="text-[#efe6d5]">{player.possible_motives}</span>
+                </p>
+              </div>
+            </section>
+
+            <p className="font-serif italic text-base text-[#cfc3ae] leading-relaxed border-l-2 border-[#c49e58]/40 pl-3.5">
+              «{player.tone}»
+            </p>
+
+            {/* Sobre lacrado del ASESINO (oculto por defecto) */}
             {player.is_killer && player.killer_brief && (
-              <section className="rounded-2xl bg-gradient-to-b from-[#4a0e1a]/90 to-[#240910]/95 border border-[#e65c6f]/55 p-4 space-y-3 shadow-lg shadow-[#8b1e2d]/30">
+              <section className="bg-[#7c1d26]/18 border border-[#8f2430]/60 p-4 space-y-3">
                 <button
+                  type="button"
                   onClick={() => setShowKillerBrief((v) => !v)}
                   className="w-full flex items-center justify-between text-left cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="wax-seal w-8 h-8 rounded-full flex items-center justify-center">
-                      <Flame className="w-4 h-4 text-[#f6eedc]" />
-                    </div>
-                    <div>
-                      <p className="font-serif text-sm font-bold text-[#ffb5c0] tracking-wide">
-                        SOBRE LACRADO · CONFIDENCIAL
-                      </p>
-                      <p className="text-[11px] text-[#e598a4]">
-                        {showKillerBrief
-                          ? "Toca para volver a ocultar"
-                          : "Toca solo si nadie mira tu pantalla"}
-                      </p>
-                    </div>
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#e07a84]">
+                      Sobre Lacrado · Solo para tus ojos
+                    </p>
+                    <p className="font-serif text-base font-semibold text-[#efe6d5] mt-0.5">
+                      Instrucciones confidenciales
+                    </p>
                   </div>
                   {showKillerBrief ? (
-                    <EyeOff className="w-4 h-4 text-[#ffb5c0]" />
+                    <EyeOff className="w-4 h-4 text-[#e07a84]" />
                   ) : (
-                    <Eye className="w-4 h-4 text-[#ffb5c0]" />
+                    <Eye className="w-4 h-4 text-[#e07a84]" />
                   )}
                 </button>
 
                 {showKillerBrief && (
-                  <p className="text-xs text-[#fde2e6] leading-relaxed bg-[#1a060b]/70 rounded-xl p-3.5 border border-[#e65c6f]/30">
+                  <p className="text-xs text-[#f0d8db] leading-relaxed pt-2 border-t border-[#8f2430]/40">
                     {player.killer_brief}
                   </p>
                 )}
               </section>
             )}
 
-            {/* Habilidad especial */}
-            <section className="dossier-card rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#e2c278]" />
-                  <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                    Habilidad (1/día)
-                  </h3>
-                </div>
+            {/* Habilidad de oficio */}
+            <section className="pt-5 border-t hairline space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                  Habilidad de Oficio · 1/día
+                </h3>
                 <span
-                  className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-md border ${
-                    abilityUsedToday
-                      ? "bg-[#262228] border-[#6b6257]/40 text-[#9c8f77]"
-                      : "bg-emerald-950/70 border-emerald-500/40 text-emerald-300"
+                  className={`font-mono text-[10px] uppercase tracking-wider ${
+                    abilityUsedToday ? "text-[#6f6658]" : "text-[#efe6d5]"
                   }`}
                 >
                   {abilityUsedToday
-                    ? `Usada Día ${gameState.current_day}`
-                    : `Disponible Día ${gameState.current_day}`}
+                    ? `Usada (Día ${gameState.current_day})`
+                    : `Disponible (Día ${gameState.current_day})`}
                 </span>
               </div>
 
               <div>
-                <p className="font-serif text-base font-semibold text-[#f6eedc]">
+                <p className="font-serif text-xl font-semibold text-[#efe6d5]">
                   {player.ability_name}
                 </p>
-                <p className="text-xs text-[#c7baa3] mt-1 leading-relaxed">
+                <p className="text-xs text-[#bfb39e] mt-1 leading-relaxed">
                   {player.ability_desc}
                 </p>
               </div>
 
               {player.is_alive && (
                 <button
+                  type="button"
                   onClick={handleToggleAbility}
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-medium border transition cursor-pointer ${
+                  className={`w-full py-2.5 px-4 text-xs font-mono uppercase tracking-[0.16em] border transition cursor-pointer ${
                     abilityUsedToday
-                      ? "bg-[#141620] border-[#c9a24b]/25 text-[#b5a78c] hover:text-[#f6eedc]"
-                      : "bg-[#c9a24b]/15 border-[#c9a24b]/50 text-[#f3dfb0] hover:bg-[#c9a24b]/25"
+                      ? "border-[#2c261e] text-[#6f6658] hover:text-[#a69a86]"
+                      : "border-[#c49e58]/55 text-[#c49e58] hover:bg-[#c49e58]/10"
                   }`}
                 >
                   {abilityUsedToday
-                    ? "Desmarcar (la marqué por error)"
-                    : `Marcar habilidad como usada (Día ${gameState.current_day})`}
+                    ? "Desmarcar uso"
+                    : `Marcar como usada (Día ${gameState.current_day})`}
                 </button>
               )}
             </section>
 
-            {/* Tus 2 Coartadas */}
-            <section className="dossier-card rounded-2xl p-5 space-y-3">
-              <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                Tus 2 Coartadas
+            {/* Coartadas */}
+            <section className="pt-5 border-t hairline space-y-3">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Tus Coartadas
               </h3>
-              <ul className="space-y-2.5">
+              <ol className="space-y-3">
                 {(player.alibis || []).map((alibi, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-2.5 text-xs text-[#e7dcc7] leading-relaxed bg-[#0f1119] rounded-xl p-3 border border-[#c9a24b]/15"
+                    className="flex items-start gap-3 text-xs text-[#d9cebc] leading-relaxed"
                   >
-                    <span className="font-mono text-[11px] text-[#c9a24b] font-bold shrink-0">
-                      0{idx + 1}
+                    <span className="font-mono text-[11px] text-[#c49e58] shrink-0 pt-0.5">
+                      0{idx + 1}.
                     </span>
                     <span>{alibi}</span>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </section>
 
-            {/* Tu Secreto Personal (oculto tras toque) */}
-            <section className="dossier-card rounded-2xl p-5 space-y-3">
+            {/* Secreto personal */}
+            <section className="pt-5 border-t hairline space-y-2.5">
               <button
+                type="button"
                 onClick={() => setShowSecret((v) => !v)}
                 className="w-full flex items-center justify-between text-left cursor-pointer"
               >
                 <div>
-                  <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
+                  <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
                     Tu Secreto Personal
                   </h3>
-                  <p className="text-[11px] text-[#9c8f77] mt-0.5">
-                    Si alguien lo descubre ante un árbitro, te roba 1 pista
+                  <p className="text-[11px] text-[#6f6658] mt-0.5">
+                    Si alguien lo destapa ante un árbitro, te roba una pista
                   </p>
                 </div>
                 {showSecret ? (
-                  <EyeOff className="w-4 h-4 text-[#c9a24b]" />
+                  <EyeOff className="w-4 h-4 text-[#a69a86]" />
                 ) : (
-                  <Eye className="w-4 h-4 text-[#c9a24b]" />
+                  <Eye className="w-4 h-4 text-[#a69a86]" />
                 )}
               </button>
 
-              {showSecret ? (
-                <p className="text-xs text-[#f3ead8] leading-relaxed bg-[#0f1119] rounded-xl p-3.5 border border-[#c9a24b]/25">
+              {showSecret && (
+                <p className="text-xs text-[#efe6d5] leading-relaxed bg-[#161412] border hairline p-3.5">
                   {player.secret}
                 </p>
-              ) : (
-                <div className="text-[11px] text-[#80745f] italic bg-[#0f1119]/70 rounded-xl px-3.5 py-2.5 border border-dashed border-[#c9a24b]/20">
-                  Oculto para evitar miradas indiscretas. Toca arriba para leerlo.
-                </div>
               )}
             </section>
 
-            {/* Estado de los 10 invitados */}
-            <section className="dossier-card rounded-2xl p-5 space-y-3">
-              <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                Invitados en la Casa Rural
-              </h3>
-              <div className="grid grid-cols-1 gap-1.5">
-                {roster.map((r) => (
-                  <div
-                    key={r.id}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs border ${
-                      r.is_alive
-                        ? "bg-[#0f1119] border-[#c9a24b]/15 text-[#e7dcc7]"
-                        : "bg-[#2a0e16]/50 border-[#e65c6f]/35 text-[#d99aa4] line-through"
-                    }`}
-                  >
-                    <span className="truncate pr-2">
-                      {r.role_name}
-                      {r.player_real_name ? ` (${r.player_real_name})` : ""}
-                    </span>
-                    {r.is_alive ? (
-                      <span className="text-[10px] text-emerald-400 shrink-0">
-                        Vivo
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-[#ff8f9f] shrink-0 inline-flex items-center gap-1 no-underline">
-                        <Skull className="w-3 h-3" /> Víctima
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-
             {/* Referencia rápida de costes */}
-            <section className="dossier-card rounded-2xl p-4">
+            <section className="pt-5 border-t hairline">
               <button
+                type="button"
                 onClick={() => setShowRules((v) => !v)}
                 className="w-full flex items-center justify-between text-left cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-[#c9a24b]" />
-                  <span className="font-serif text-sm text-[#e2c278]">
-                    Tabla de Acciones y Reglas Rápidas
-                  </span>
-                </div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#a69a86]">
+                  Reglas y Costes de Ventanilla
+                </span>
                 {showRules ? (
-                  <ChevronUp className="w-4 h-4 text-[#c9a24b]" />
+                  <ChevronUp className="w-4 h-4 text-[#a69a86]" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-[#c9a24b]" />
+                  <ChevronDown className="w-4 h-4 text-[#a69a86]" />
                 )}
               </button>
 
               {showRules && (
-                <div className="mt-3 space-y-2 pt-3 border-t border-[#c9a24b]/15">
+                <div className="mt-4 divide-y hairline">
                   {ACTIONS_REFERENCE.map((a) => (
-                    <div
-                      key={a.name}
-                      className="rounded-xl bg-[#0f1119] p-2.5 border border-[#c9a24b]/15"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#f3ead8]">
+                    <div key={a.name} className="py-2.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-xs font-medium text-[#efe6d5]">
                           {a.name}
                         </span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#c9a24b]/15 text-[#e2c278] shrink-0">
+                        <span className="font-mono text-[10px] text-[#c49e58] shrink-0">
                           {a.cost}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#a99c84] mt-1 leading-relaxed">
+                      <p className="text-[11px] text-[#8a7f6d] mt-0.5 leading-relaxed">
                         {a.desc}
                       </p>
                     </div>
@@ -605,78 +680,61 @@ export default function PlayerDashboard({ code }: { code: string }) {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 2: PISTAS */}
+        {/* TAB 3: PISTAS */}
         {/* ============================================================ */}
         {activeTab === "pistas" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex gap-1.5 bg-[#13151f] p-1 rounded-xl border border-[#c9a24b]/20">
-                {(
-                  [
-                    { id: "all", label: `Todas (${(player.clues || []).length})` },
-                    { id: "owned", label: `En mano (${ownedClues.length})` },
-                    { id: "viewed", label: `Vistas (${viewedClues.length})` },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => setClueFilter(f.id)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-medium transition cursor-pointer ${
-                      clueFilter === f.id
-                        ? "bg-[#c9a24b] text-[#14110b]"
-                        : "text-[#b5a78c] hover:text-[#f6eedc]"
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
+          <div className="space-y-5 pb-4">
+            <div className="flex items-center gap-5 border-b hairline">
+              {(
+                [
+                  { id: "all", label: `Todas (${(player.clues || []).length})` },
+                  { id: "owned", label: `En mano (${ownedClues.length})` },
+                  { id: "viewed", label: `Vistas (${viewedClues.length})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setClueFilter(f.id)}
+                  className={`pb-2.5 font-mono text-[11px] uppercase tracking-wider border-b-2 -mb-px transition cursor-pointer ${
+                    clueFilter === f.id
+                      ? "border-[#c49e58] text-[#efe6d5]"
+                      : "border-transparent text-[#6f6658] hover:text-[#a69a86]"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
 
             {victimCluesCount > 0 && (
-              <div className="rounded-xl bg-[#2a111a]/70 border border-[#c12f42]/40 px-3.5 py-2.5 text-xs text-[#f5cbd2] flex items-center gap-2">
-                <Skull className="w-4 h-4 text-[#ff8f9f] shrink-0" />
-                <span>
-                  Hay <strong>{victimCluesCount}</strong> pista(s) en el{" "}
-                  <strong>Expediente de Víctima</strong> (1 ficha en ventanilla).
-                </span>
+              <div className="border-l-2 border-[#8f2430] pl-3.5 py-1 text-xs text-[#d9cebc]">
+                Hay <strong>{victimCluesCount}</strong> pista(s) en el{" "}
+                <strong>Expediente de Víctima</strong> (1 ficha en ventanilla).
               </div>
             )}
 
             {filteredClues.length === 0 ? (
-              <div className="dossier-card rounded-2xl p-8 text-center text-xs text-[#9c8f77]">
-                No tienes pistas en esta vista todavía. Acude a ventanilla con tus
-                fichas para investigar.
-              </div>
+              <p className="py-10 text-center font-serif italic text-base text-[#6f6658]">
+                Aún no hay pistas en este apartado.
+              </p>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y hairline">
                 {filteredClues.map((clue) => (
-                  <article
-                    key={clue.id}
-                    className="dossier-card rounded-2xl p-4 space-y-2.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#0c0e14] border border-[#c9a24b]/40 text-[#e2c278]">
+                  <article key={clue.id} className="py-4 space-y-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-mono text-xs font-semibold text-[#c49e58]">
                           {clue.id}
                         </span>
-                        <span className="text-[11px] uppercase tracking-wider text-[#b5a78c]">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8a7f6d]">
                           {clue.category}
                         </span>
                       </div>
-
-                      {clue.access_type === "owned" ? (
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-emerald-950/70 border border-emerald-500/40 text-emerald-300">
-                          En mano
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-[#232536] border border-[#c9a24b]/25 text-[#c9a24b]">
-                          Solo vista
-                        </span>
-                      )}
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#6f6658]">
+                        {clue.access_type === "owned" ? "En mano" : "Solo vista"}
+                      </span>
                     </div>
-
-                    <p className="text-sm text-[#f3ead8] leading-relaxed">
+                    <p className="text-sm text-[#efe6d5] leading-relaxed">
                       {clue.text}
                     </p>
                   </article>
@@ -687,43 +745,37 @@ export default function PlayerDashboard({ code }: { code: string }) {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 3: LIBRETA DEL INVESTIGADOR */}
+        {/* TAB 4: LIBRETA DE DEDUCCIÓN */}
         {/* ============================================================ */}
         {activeTab === "libreta" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between px-1">
-              <p className="text-[11px] text-[#b5a78c]">
-                Toca cada casilla: <span className="text-[#f3ead8]">Normal</span>{" "}
-                → <span className="text-[#e65c6f]">✕ Descartado</span> →{" "}
-                <span className="text-[#e2c278]">★ Sospechoso</span>
+          <div className="space-y-7 pb-4">
+            <div className="flex items-center justify-between border-b hairline pb-2.5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a69a86]">
+                Toca: Normal · ✕ Descartado · ★ Sospechoso
               </p>
-              <span className="text-[11px] font-mono text-[#c9a24b] shrink-0">
+              <span className="font-mono text-[10px] text-[#c49e58] shrink-0">
                 {saveState === "saving"
                   ? "Guardando..."
                   : saveState === "saved"
-                  ? "Guardado ✓"
+                  ? "Guardado"
                   : ""}
               </span>
             </div>
 
-            {/* 1. Sospechosos */}
-            <section className="dossier-card rounded-2xl p-4 space-y-2.5">
-              <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                1. Sospechosos (10)
+            {/* 1. Sospechosos con miniatura de retrato */}
+            <section className="space-y-2">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                I. Sospechosos
               </h3>
-              <div className="space-y-2">
-                {SUSPECTS.map((s) => {
+              <div className="divide-y hairline">
+                {SUSPECTS.map((s, idx) => {
                   const status = notebook.suspects?.[s.name] || "none";
                   const note = notebook.suspectNotes?.[s.name] || "";
                   return (
                     <div
                       key={s.name}
-                      className={`rounded-xl border p-2.5 transition ${
-                        status === "discarded"
-                          ? "bg-[#121015]/60 border-[#574c4c]/30 opacity-60"
-                          : status === "suspect"
-                          ? "bg-[#2a2214]/80 border-[#e2c278]/70"
-                          : "bg-[#0f1119] border-[#c9a24b]/20"
+                      className={`py-3 transition ${
+                        status === "discarded" ? "opacity-45" : ""
                       }`}
                     >
                       <button
@@ -737,34 +789,51 @@ export default function PlayerDashboard({ code }: { code: string }) {
                             },
                           })
                         }
-                        className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                        className="w-full flex items-center gap-3 text-left cursor-pointer"
                       >
-                        <div>
+                        <img
+                          src={`/images/characters/${idx + 1}.jpg`}
+                          alt={s.name}
+                          className={`w-10 h-10 object-cover border border-[#c49e58]/30 shrink-0 ${
+                            status === "discarded" ? "grayscale" : ""
+                          }`}
+                        />
+                        <div className="min-w-0 flex-1">
                           <p
-                            className={`text-xs font-medium ${
+                            className={`font-serif text-base leading-tight ${
                               status === "discarded"
-                                ? "line-through text-[#9c8f77]"
+                                ? "line-through text-[#8a7f6d]"
                                 : status === "suspect"
-                                ? "text-[#f7df9d] font-semibold"
-                                : "text-[#f3ead8]"
+                                ? "text-[#c49e58] font-semibold"
+                                : "text-[#efe6d5]"
                             }`}
                           >
                             {s.name}
                           </p>
-                          <p className="text-[10px] text-[#8d816b]">{s.motives}</p>
+                          <p className="text-[11px] text-[#6f6658]">
+                            {s.motives}
+                          </p>
                         </div>
-                        <span className="font-mono text-xs shrink-0 px-2 py-0.5 rounded bg-[#181a24]">
+                        <span
+                          className={`font-mono text-sm w-7 text-center shrink-0 ${
+                            status === "suspect"
+                              ? "text-[#c49e58]"
+                              : status === "discarded"
+                              ? "text-[#8f2430]"
+                              : "text-[#474036]"
+                          }`}
+                        >
                           {status === "discarded"
                             ? "✕"
                             : status === "suspect"
                             ? "★"
-                            : "·"}
+                            : "—"}
                         </span>
                       </button>
 
                       <input
                         type="text"
-                        placeholder="Nota rápida (coartada, pistas...)"
+                        placeholder="Anotación..."
                         value={note}
                         onChange={(e) =>
                           scheduleNotebookSave({
@@ -775,7 +844,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
                             },
                           })
                         }
-                        className="mt-2 w-full bg-[#090b10] border border-[#c9a24b]/15 rounded-lg px-2.5 py-1.5 text-[11px] text-[#e7dcc7] placeholder:text-[#585146] focus:outline-none focus:border-[#c9a24b]/50"
+                        className="mt-2 ml-13 w-[calc(100%-3.25rem)] bg-transparent border-b border-[#2c261e] py-1 text-xs text-[#d4c9b6] placeholder:text-[#4b4439] focus:outline-none focus:border-[#c49e58]/50"
                       />
                     </div>
                   );
@@ -784,11 +853,11 @@ export default function PlayerDashboard({ code }: { code: string }) {
             </section>
 
             {/* 2. Armas */}
-            <section className="dossier-card rounded-2xl p-4 space-y-2.5">
-              <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                2. Posibles Armas (6)
+            <section className="space-y-2 pt-2 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                II. Posibles Armas
               </h3>
-              <div className="grid grid-cols-1 gap-2">
+              <div className="divide-y hairline">
                 {WEAPONS.map((w) => {
                   const status = notebook.weapons?.[w.name] || "none";
                   return (
@@ -804,34 +873,32 @@ export default function PlayerDashboard({ code }: { code: string }) {
                           },
                         })
                       }
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
-                        status === "discarded"
-                          ? "bg-[#121015]/60 border-[#574c4c]/30 opacity-60"
-                          : status === "suspect"
-                          ? "bg-[#2a2214]/80 border-[#e2c278]/70"
-                          : "bg-[#0f1119] border-[#c9a24b]/20"
+                      className={`w-full flex items-center justify-between gap-2 py-2.5 text-left transition cursor-pointer ${
+                        status === "discarded" ? "opacity-45" : ""
                       }`}
                     >
                       <div>
                         <p
-                          className={`text-xs ${
+                          className={`text-sm ${
                             status === "discarded"
-                              ? "line-through text-[#9c8f77]"
+                              ? "line-through text-[#8a7f6d]"
                               : status === "suspect"
-                              ? "text-[#f7df9d] font-semibold"
-                              : "text-[#f3ead8]"
+                              ? "text-[#c49e58] font-medium"
+                              : "text-[#efe6d5]"
                           }`}
                         >
                           {w.name}
                         </p>
-                        <p className="text-[10px] text-[#8d816b]">{w.type}</p>
+                        <p className="font-mono text-[10px] text-[#6f6658]">
+                          {w.type}
+                        </p>
                       </div>
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#181a24]">
+                      <span className="font-mono text-sm w-7 text-center text-[#c49e58]">
                         {status === "discarded"
                           ? "✕"
                           : status === "suspect"
                           ? "★"
-                          : "·"}
+                          : "—"}
                       </span>
                     </button>
                   );
@@ -840,11 +907,11 @@ export default function PlayerDashboard({ code }: { code: string }) {
             </section>
 
             {/* 3. Sitios */}
-            <section className="dossier-card rounded-2xl p-4 space-y-2.5">
-              <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                3. Posibles Sitios (6)
+            <section className="space-y-2 pt-2 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                III. Posibles Sitios
               </h3>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-x-4 divide-y hairline">
                 {SITES.map((site) => {
                   const status = notebook.sites?.[site] || "none";
                   return (
@@ -860,31 +927,27 @@ export default function PlayerDashboard({ code }: { code: string }) {
                           },
                         })
                       }
-                      className={`flex items-center justify-between gap-1 rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
-                        status === "discarded"
-                          ? "bg-[#121015]/60 border-[#574c4c]/30 opacity-60"
-                          : status === "suspect"
-                          ? "bg-[#2a2214]/80 border-[#e2c278]/70"
-                          : "bg-[#0f1119] border-[#c9a24b]/20"
+                      className={`flex items-center justify-between py-2.5 text-left cursor-pointer ${
+                        status === "discarded" ? "opacity-45" : ""
                       }`}
                     >
                       <span
-                        className={`text-xs truncate ${
+                        className={`text-sm ${
                           status === "discarded"
-                            ? "line-through text-[#9c8f77]"
+                            ? "line-through text-[#8a7f6d]"
                             : status === "suspect"
-                            ? "text-[#f7df9d] font-semibold"
-                            : "text-[#f3ead8]"
+                            ? "text-[#c49e58] font-medium"
+                            : "text-[#efe6d5]"
                         }`}
                       >
                         {site}
                       </span>
-                      <span className="font-mono text-xs shrink-0">
+                      <span className="font-mono text-xs text-[#c49e58]">
                         {status === "discarded"
                           ? "✕"
                           : status === "suspect"
                           ? "★"
-                          : "·"}
+                          : "—"}
                       </span>
                     </button>
                   );
@@ -893,11 +956,11 @@ export default function PlayerDashboard({ code }: { code: string }) {
             </section>
 
             {/* 4. Móviles */}
-            <section className="dossier-card rounded-2xl p-4 space-y-2.5">
-              <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                4. Posibles Móviles (6)
+            <section className="space-y-2 pt-2 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                IV. Posibles Móviles
               </h3>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="divide-y hairline">
                 {MOTIVES.map((motive) => {
                   const status = notebook.motives?.[motive] || "none";
                   return (
@@ -913,31 +976,27 @@ export default function PlayerDashboard({ code }: { code: string }) {
                           },
                         })
                       }
-                      className={`flex items-center justify-between gap-1 rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
-                        status === "discarded"
-                          ? "bg-[#121015]/60 border-[#574c4c]/30 opacity-60"
-                          : status === "suspect"
-                          ? "bg-[#2a2214]/80 border-[#e2c278]/70"
-                          : "bg-[#0f1119] border-[#c9a24b]/20"
+                      className={`w-full flex items-center justify-between py-2.5 text-left cursor-pointer ${
+                        status === "discarded" ? "opacity-45" : ""
                       }`}
                     >
                       <span
-                        className={`text-xs truncate ${
+                        className={`text-sm ${
                           status === "discarded"
-                            ? "line-through text-[#9c8f77]"
+                            ? "line-through text-[#8a7f6d]"
                             : status === "suspect"
-                            ? "text-[#f7df9d] font-semibold"
-                            : "text-[#f3ead8]"
+                            ? "text-[#c49e58] font-medium"
+                            : "text-[#efe6d5]"
                         }`}
                       >
                         {motive}
                       </span>
-                      <span className="font-mono text-xs shrink-0">
+                      <span className="font-mono text-xs text-[#c49e58]">
                         {status === "discarded"
                           ? "✕"
                           : status === "suspect"
                           ? "★"
-                          : "·"}
+                          : "—"}
                       </span>
                     </button>
                   );
@@ -945,14 +1004,14 @@ export default function PlayerDashboard({ code }: { code: string }) {
               </div>
             </section>
 
-            {/* 5. Notas libres y secretos */}
-            <section className="dossier-card rounded-2xl p-4 space-y-2.5">
-              <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
-                5. Notas y Secretos Ajenos
+            {/* 5. Notas libres */}
+            <section className="space-y-2 pt-2 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                V. Notas y Secretos Ajenos
               </h3>
               <textarea
                 rows={4}
-                placeholder="Apunta aquí secretos que descubras de otros invitados, sospechas o intercambios..."
+                placeholder="Secretos descubiertos, contradicciones, sospechas..."
                 value={notebook.generalNotes || ""}
                 onChange={(e) =>
                   scheduleNotebookSave({
@@ -960,168 +1019,131 @@ export default function PlayerDashboard({ code }: { code: string }) {
                     generalNotes: e.target.value,
                   })
                 }
-                className="w-full rounded-xl bg-[#0f1119] border border-[#c9a24b]/20 p-3 text-xs text-[#f3ead8] placeholder:text-[#5c5448] focus:outline-none focus:border-[#c9a24b]/55"
+                className="w-full bg-[#161412] border hairline p-3 text-sm text-[#efe6d5] placeholder:text-[#574f43] focus:outline-none focus:border-[#c49e58]/50"
               />
             </section>
           </div>
         )}
 
         {/* ============================================================ */}
-        {/* TAB 4: ACUSACIÓN FINAL */}
+        {/* TAB 5: ACUSACIÓN FINAL */}
         {/* ============================================================ */}
-        {activeTab === "acusacion" && (
-          <div className="space-y-4">
-            {/* Marcadores de desempate */}
-            <section className="dossier-card rounded-2xl p-4">
-              <h3 className="font-serif text-xs uppercase tracking-wider text-[#e2c278] mb-3">
-                Tus Puntos de Desempate
-              </h3>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/20 p-3">
-                  <p className="font-mono text-xl font-bold text-[#e2c278]">
-                    {player.validated_secrets}
-                  </p>
-                  <p className="text-[10px] text-[#9c8f77] mt-0.5">
-                    1º Secretos
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/20 p-3">
-                  <p className="font-mono text-xl font-bold text-[#e2c278]">
-                    {ownedClues.length}
-                  </p>
-                  <p className="text-[10px] text-[#9c8f77] mt-0.5">
-                    2º En mano
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/20 p-3">
-                  <p className="font-mono text-xl font-bold text-[#e2c278]">
-                    {player.coins}
-                  </p>
-                  <p className="text-[10px] text-[#9c8f77] mt-0.5">
-                    3º Fichas
-                  </p>
-                </div>
+        {activeTab === "acusar" && (
+          <div className="space-y-6 pb-4">
+            {/* Desempate */}
+            <section className="grid grid-cols-3 border-y hairline py-4 text-center">
+              <div>
+                <p className="font-mono text-xl text-[#c49e58]">
+                  {player.validated_secrets}
+                </p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#8a7f6d] mt-1">
+                  1º Secretos
+                </p>
+              </div>
+              <div className="border-x hairline">
+                <p className="font-mono text-xl text-[#c49e58]">
+                  {ownedClues.length}
+                </p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#8a7f6d] mt-1">
+                  2º En mano
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-xl text-[#c49e58]">
+                  {player.coins}
+                </p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#8a7f6d] mt-1">
+                  3º Fichas
+                </p>
               </div>
             </section>
 
-            {/* Papeleta */}
-            <section className="dossier-card rounded-2xl p-5 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <div className="wax-seal w-9 h-9 rounded-full flex items-center justify-center shrink-0">
-                  <Gavel className="w-4 h-4 text-[#f6eedc]" />
-                </div>
-                <div>
-                  <h2 className="font-serif text-base text-[#f6eedc] font-bold">
-                    Papeleta de Acusación Final
-                  </h2>
-                  <p className="text-[11px] text-[#9c8f77]">
-                    Debes acertar los 4 ejes exactos para optar a la victoria.
-                  </p>
-                </div>
+            <section className="space-y-4">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#c49e58]">
+                  Resolución del Caso
+                </p>
+                <h2 className="font-serif text-2xl font-semibold text-[#efe6d5] mt-0.5">
+                  Papeleta de Acusación
+                </h2>
+                <p className="text-xs text-[#a69a86] mt-1">
+                  Solo optan a la victoria los inocentes vivos que acierten los
+                  cuatro ejes exactos.
+                </p>
               </div>
 
               {!player.is_alive ? (
-                <div className="rounded-xl bg-[#2a0e16]/60 border border-[#e65c6f]/40 p-4 text-xs text-[#f5cbd2] flex items-center gap-2.5">
-                  <Skull className="w-4 h-4 shrink-0 text-[#ff8f9f]" />
-                  <span>Los invitados eliminados no pueden emitir acusación final.</span>
-                </div>
+                <p className="text-xs text-[#e07a84] border-l-2 border-[#8f2430] pl-3 py-1">
+                  Los invitados eliminados no pueden emitir acusación final.
+                </p>
               ) : !gameState.voting_open ? (
-                <div className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/25 p-5 text-center space-y-2">
-                  <Lock className="w-6 h-6 text-[#c9a24b] mx-auto" />
-                  <p className="font-serif text-sm text-[#e2c278]">
-                    Votación todavía cerrada
+                <div className="border hairline bg-[#161412] p-5 text-center space-y-1.5">
+                  <p className="font-serif text-lg text-[#efe6d5]">
+                    Urna todavía cerrada
                   </p>
-                  <p className="text-xs text-[#9c8f77]">
-                    Los árbitros abrirán la urna virtual la última noche.
-                    Mientras tanto, sigue afinando tu libreta.
+                  <p className="text-xs text-[#8a7f6d]">
+                    Los árbitros abrirán la votación la última noche.
                   </p>
                 </div>
               ) : (
-                <form onSubmit={handleSubmitAccusation} className="space-y-3.5">
+                <form onSubmit={handleSubmitAccusation} className="space-y-4">
                   {player.accusation && (
-                    <div className="rounded-xl bg-emerald-950/50 border border-emerald-500/40 p-3 text-xs text-emerald-200 flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                      <span>
-                        Ya entregaste tu papeleta. Puedes modificarla mientras
-                        la votación siga abierta.
-                      </span>
-                    </div>
+                    <p className="text-xs text-[#c49e58] border-l-2 border-[#c49e58] pl-3 py-1">
+                      Ya entregaste tu papeleta. Puedes modificarla mientras la
+                      urna siga abierta.
+                    </p>
                   )}
 
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#c9a24b] mb-1">
-                      1. Asesino/a
-                    </label>
-                    <select
-                      value={accSuspect}
-                      onChange={(e) => setAccSuspect(e.target.value)}
-                      className="w-full rounded-xl bg-[#0e1017] border border-[#c9a24b]/30 px-3 py-2.5 text-xs text-[#f6eedc] focus:outline-none focus:border-[#e2c278]"
-                    >
-                      <option value="">Selecciona un oficio...</option>
-                      {SUSPECTS.map((s) => (
-                        <option key={s.name} value={s.name}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#c9a24b] mb-1">
-                      2. Arma del Crimen
-                    </label>
-                    <select
-                      value={accWeapon}
-                      onChange={(e) => setAccWeapon(e.target.value)}
-                      className="w-full rounded-xl bg-[#0e1017] border border-[#c9a24b]/30 px-3 py-2.5 text-xs text-[#f6eedc] focus:outline-none focus:border-[#e2c278]"
-                    >
-                      <option value="">Selecciona un arma...</option>
-                      {WEAPONS.map((w) => (
-                        <option key={w.name} value={w.name}>
-                          {w.name} ({w.type})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#c9a24b] mb-1">
-                      3. Sitio del Crimen
-                    </label>
-                    <select
-                      value={accSite}
-                      onChange={(e) => setAccSite(e.target.value)}
-                      className="w-full rounded-xl bg-[#0e1017] border border-[#c9a24b]/30 px-3 py-2.5 text-xs text-[#f6eedc] focus:outline-none focus:border-[#e2c278]"
-                    >
-                      <option value="">Selecciona una estancia...</option>
-                      {SITES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#c9a24b] mb-1">
-                      4. Móvil
-                    </label>
-                    <select
-                      value={accMotive}
-                      onChange={(e) => setAccMotive(e.target.value)}
-                      className="w-full rounded-xl bg-[#0e1017] border border-[#c9a24b]/30 px-3 py-2.5 text-xs text-[#f6eedc] focus:outline-none focus:border-[#e2c278]"
-                    >
-                      <option value="">Selecciona un móvil...</option>
-                      {MOTIVES.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {[
+                    {
+                      label: "I. Asesino/a",
+                      val: accSuspect,
+                      set: setAccSuspect,
+                      opts: SUSPECTS.map((s) => ({ v: s.name, l: s.name })),
+                    },
+                    {
+                      label: "II. Arma del Crimen",
+                      val: accWeapon,
+                      set: setAccWeapon,
+                      opts: WEAPONS.map((w) => ({
+                        v: w.name,
+                        l: `${w.name} (${w.type})`,
+                      })),
+                    },
+                    {
+                      label: "III. Sitio del Crimen",
+                      val: accSite,
+                      set: setAccSite,
+                      opts: SITES.map((s) => ({ v: s, l: s })),
+                    },
+                    {
+                      label: "IV. Móvil",
+                      val: accMotive,
+                      set: setAccMotive,
+                      opts: MOTIVES.map((m) => ({ v: m, l: m })),
+                    },
+                  ].map((field) => (
+                    <div key={field.label}>
+                      <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#a69a86] mb-1.5">
+                        {field.label}
+                      </label>
+                      <select
+                        value={field.val}
+                        onChange={(e) => field.set(e.target.value)}
+                        className="w-full bg-[#161412] border hairline px-3 py-2.5 text-sm text-[#efe6d5] focus:outline-none focus:border-[#c49e58]"
+                      >
+                        <option value="">Seleccionar...</option>
+                        {field.opts.map((o) => (
+                          <option key={o.v} value={o.v}>
+                            {o.l}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
 
                   {accFeedback && (
-                    <p className="text-xs text-[#f3dfb0] bg-[#1c1a14] border border-[#c9a24b]/35 rounded-xl px-3 py-2">
+                    <p className="text-xs text-[#efe6d5] border-l-2 border-[#c49e58] pl-3 py-1">
                       {accFeedback}
                     </p>
                   )}
@@ -1129,7 +1151,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
                   <button
                     type="submit"
                     disabled={accSubmitting}
-                    className="w-full py-3 rounded-xl font-serif font-semibold uppercase tracking-wider text-xs text-[#14110b] bg-gradient-to-r from-[#c9a24b] via-[#e2c278] to-[#c9a24b] hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                    className="w-full py-3.5 bg-[#c49e58] hover:bg-[#d3ae68] text-[#100f0d] font-serif font-semibold text-base tracking-wide transition disabled:opacity-50 cursor-pointer"
                   >
                     {accSubmitting
                       ? "Lacrando papeleta..."
@@ -1142,19 +1164,16 @@ export default function PlayerDashboard({ code }: { code: string }) {
         )}
       </main>
 
-      {/* Barra de navegación inferior móvil */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-t border-[#c9a24b]/25 px-2 pt-2 safe-bottom">
-        <div className="max-w-xl mx-auto grid grid-cols-4 gap-1">
+      {/* Navegación inferior editorial (5 pestañas) */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#100f0d]/95 backdrop-blur-md border-t hairline safe-bottom">
+        <div className="max-w-lg mx-auto grid grid-cols-5">
           {(
             [
-              { id: "expediente", label: "Expediente", icon: UserCheck },
-              {
-                id: "pistas",
-                label: `Pistas (${(player.clues || []).length})`,
-                icon: ScrollText,
-              },
+              { id: "caso", label: "El Caso", icon: FileText },
+              { id: "ficha", label: "Ficha", icon: User },
+              { id: "pistas", label: "Pistas", icon: ScrollText },
               { id: "libreta", label: "Libreta", icon: BookOpen },
-              { id: "acusacion", label: "Acusar", icon: Gavel },
+              { id: "acusar", label: "Acusar", icon: Gavel },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -1163,14 +1182,14 @@ export default function PlayerDashboard({ code }: { code: string }) {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-2.5 border-t-2 -mt-px transition cursor-pointer ${
                   active
-                    ? "bg-[#c9a24b]/15 text-[#e2c278]"
-                    : "text-[#8d816b] hover:text-[#d2c5ae]"
+                    ? "border-[#c49e58] text-[#efe6d5]"
+                    : "border-transparent text-[#6f6658] hover:text-[#a69a86]"
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="text-[10px] mt-1 font-medium truncate">
+                <span className="font-mono text-[9px] uppercase tracking-wider mt-1">
                   {item.label}
                 </span>
               </button>
