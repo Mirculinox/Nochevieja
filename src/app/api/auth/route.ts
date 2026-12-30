@@ -25,8 +25,9 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
 
     if (error) {
+      console.error("Supabase auth query error:", error);
       return NextResponse.json(
-        { error: "Error consultando la base de datos." },
+        { error: `Error Supabase: ${error.message}` },
         { status: 500 }
       );
     }
@@ -45,8 +46,9 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error("Auth error:", err);
+    const msg = err instanceof Error ? err.message : "Error interno del servidor.";
     return NextResponse.json(
-      { error: "Error interno del servidor." },
+      { error: msg },
       { status: 500 }
     );
   }
