@@ -249,8 +249,8 @@ insert into public.clues (id, source, category, is_humo, text) values
 ('P-04', 'ventanilla', 'Arma', false, 'En el borde de la herida hay polvo microscópico de mármol blanco y restos de baño de oro.'),
 ('P-05', 'ventanilla', 'Arma', false, 'El Abrecartas de Marfil estaba guardado bajo llave en una vitrina que nadie abrió.'),
 ('P-06', 'ventanilla', 'Arma', false, 'El Trofeo de Oro de la Vendimia de Cómpeta no está en su peana habitual de la Bodega; alguien lo movió y lo limpió.'),
-('P-07', 'ventanilla', 'Arma', true, 'Falta un cuchillo grande en el taco de la Cocina, pero apareció dentro del lavavajillas sin restos sospechosos.'),
-('P-08', 'ventanilla', 'Arma', true, 'Apareció un frasco pequeño de cristal oscuro en el Baño/Lavadero, pero solo contiene gotas de valeriana para calmar a Kala.'),
+('P-07', 'ventanilla', 'Arma', false, 'El Frasco de Láudano Vintage estaba guardado en el botiquín con el tapón pegado por el polvo; lleva años sin abrirse.'),
+('P-08', 'ventanilla', 'Arma', false, 'El golpe fatal se produjo con una base pesada de unos 3 kilos; descartado cualquier objeto ligero o frágil de cristal.'),
 
 -- SITIO (5 reales + 2 humo)
 ('P-09', 'ventanilla', 'Sitio', false, 'En la Cocina había gente entrando y saliendo entre humo de nitrógeno y uvas; imposible matar allí.'),
@@ -258,8 +258,8 @@ insert into public.clues (id, source, category, is_humo, text) values
 ('P-11', 'ventanilla', 'Sitio', false, 'Detrás de un barril de la Bodega hay pequeñas astillas de mármol blanco y una lámpara tumbada.'),
 ('P-12', 'ventanilla', 'Sitio', false, 'El suelo de la Bodega tiene una marca de arrastre que conecta directo con la puerta del Salón.'),
 ('P-13', 'ventanilla', 'Sitio', false, 'Había dos invitados en la Terraza/Jardín viendo los fuegos artificiales de Cómpeta; imposible cometer un crimen allí sin ser visto.'),
-('P-14', 'ventanilla', 'Sitio', true, 'Una servilleta en el Comedor tiene una mancha rojiza sospechosa, pero al olerla es solo vino dulce de Cómpeta derramado.'),
-('P-15', 'ventanilla', 'Sitio', true, 'Hay pelos de Kala y una manta arrugada detrás del sofá del Salón, de cuando la perra buscaba dónde esconderse de los petardos.'),
+('P-14', 'ventanilla', 'Sitio', false, 'En el Baño/Lavadero apareció la chaqueta del/de la Embalsamador/a recién enjuagada por una mancha de vino dulce, confirmando por qué estuvo allí en los petardos.'),
+('P-15', 'ventanilla', 'Sitio', true, 'Una silla volcada en el Salón hizo pensar en un forcejeo allí, pero fue derribada a oscuras durante el apagón de las campanadas.'),
 
 -- MÓVIL (5 reales + 2 humo)
 ('P-16', 'ventanilla', 'Móvil', false, 'El cuaderno de chismes de la víctima seguía intacto en su bolsillo; el asesino no buscaba tapar un escándalo social.'),
@@ -267,8 +267,8 @@ insert into public.clues (id, source, category, is_humo, text) values
 ('P-18', 'ventanilla', 'Móvil', false, 'En la papelera de la Bodega hay restos medio quemados de un certificado de arte falsificado con la nota «Denuncia el 2 de enero».'),
 ('P-19', 'ventanilla', 'Móvil', false, 'Testigos del brindis confirman que nadie actuó por rencor pasado, sino por pánico a una denuncia judicial al acabar las fiestas.'),
 ('P-20', 'ventanilla', 'Móvil', false, 'El/La Notario/a certificó antes de la cena que el testamento era irrevocable desde el año pasado.'),
-('P-21', 'ventanilla', 'Móvil', true, 'Apareció una nota arrugada en la entrada que dice «Año nuevo, cuentas saldadas», pero resultó ser un papelito de una bolsa de cotillón.'),
-('P-22', 'ventanilla', 'Móvil', true, 'El reloj de pared del pasillo va 12 minutos atrasado por falta de pila (casi os hace comer las uvas tarde), pero no cambia la cronología.'),
+('P-21', 'ventanilla', 'Móvil', false, 'En el móvil de Don Aurelio hay un mensaje enviado a las 22:15 a su abogado: «Mañana te mando el informe pericial de los cuadros».'),
+('P-22', 'ventanilla', 'Móvil', false, 'La víctima no tenía rencillas sentimentales ni familiares recientes; su único frente abierto era una operación económica de alto valor.'),
 
 -- SOSPECHOSO (6 reales + 2 humo)
 ('P-23', 'ventanilla', 'Sospechoso', false, 'Una fibra de guante de algodón blanco (típico de manipular obras de arte y antigüedades) quedó en el pestillo de la Bodega.'),
@@ -277,8 +277,8 @@ insert into public.clues (id, source, category, is_humo, text) values
 ('P-26', 'ventanilla', 'Sospechoso', false, 'El/La Arquitecto/a y el/la Astrólogo/a coincidieron en la Terraza/Jardín durante los petardos; se confirman mutuamente.'),
 ('P-27', 'ventanilla', 'Sospechoso', false, 'El/La Catador/a no salió de la Cocina en toda la franja crítica, confirmado por el/la Chef.'),
 ('P-28', 'ventanilla', 'Sospechoso', false, 'Por su lesión de muñeca, el/la Cerrajero/a no pudo levantar un objeto pesado ni arrastrar un cadáver.'),
-('P-29', 'ventanilla', 'Sospechoso', true, 'Un pañuelo con perfume carísimo apareció junto a la puerta del Baño/Lavadero; pertenece a la propia víctima.'),
-('P-30', 'ventanilla', 'Sospechoso', true, 'Alguien tiró una caja de petardos cerca de la terraza a las 23:55; se sospechó de una distracción del asesino, pero fueron unos chavales del pueblo.');
+('P-29', 'ventanilla', 'Sospechoso', false, 'El registro de llamadas del/de la Heredero/a Arruinado/a confirma que estuvo al teléfono con su banco desde las 23:48 hasta las 00:01 en el pasillo.'),
+('P-30', 'ventanilla', 'Sospechoso', true, 'Se encontró un botón dorado suelto junto a la puerta de la Bodega; tras revisarlo, resultó ser de una cortina vieja del cortijo.');
 
 -- Reparto inicial de pistas (cada jugador empieza con sus 2 pistas en mano)
 insert into public.player_clues (player_id, clue_id, access_type) values

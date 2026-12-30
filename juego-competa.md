@@ -197,8 +197,8 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 | **P-04** | Real | En el borde de la herida hay polvo microscópico de mármol blanco y restos de baño de oro. |
 | **P-05** | Real | El Abrecartas de Marfil estaba guardado bajo llave en una vitrina que nadie abrió. |
 | **P-06** | Real | El Trofeo de Oro de la Vendimia de Cómpeta no está en su peana habitual de la Bodega; alguien lo movió y lo limpió. |
-| **P-07** | Humo | Falta un cuchillo grande en el taco de la Cocina, pero apareció dentro del lavavajillas sin restos sospechosos. |
-| **P-08** | Humo | Apareció un frasco pequeño de cristal oscuro en el Baño/Lavadero, pero solo contiene gotas de valeriana para calmar a Kala. |
+| **P-07** | Real | El Frasco de Láudano Vintage estaba guardado en el botiquín con el tapón pegado por el polvo; lleva años sin abrirse. |
+| **P-08** | Real | El golpe fatal se produjo con una base pesada de unos 3 kilos; descartado cualquier objeto ligero o frágil de cristal. |
 
 ### Categoría 2: SITIO (5 Reales + 2 Humo)
 
@@ -209,8 +209,8 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 | **P-11** | Real | Detrás de un barril de la Bodega hay pequeñas astillas de mármol blanco y una lámpara tumbada. |
 | **P-12** | Real | El suelo de la Bodega tiene una marca de arrastre que conecta directo con la puerta del Salón. |
 | **P-13** | Real | Había dos invitados en la Terraza/Jardín viendo los fuegos artificiales de Cómpeta; imposible cometer un crimen allí sin ser visto. |
-| **P-14** | Humo | Una servilleta en el Comedor tiene una mancha rojiza sospechosa, pero al olerla es solo vino dulce de Cómpeta derramado. |
-| **P-15** | Humo | Hay pelos de Kala y una manta arrugada detrás del sofá del Salón, de cuando la perra buscaba dónde esconderse de los petardos. |
+| **P-14** | Real | En el Baño/Lavadero apareció la chaqueta del/de la Embalsamador/a recién enjuagada por una mancha de vino dulce, confirmando por qué estuvo allí en los petardos. |
+| **P-15** | Humo | Una silla volcada en el Salón hizo pensar en un forcejeo allí, pero fue derribada a oscuras durante el apagón de las campanadas. |
 
 ### Categoría 3: MÓVIL (5 Reales + 2 Humo)
 
@@ -221,8 +221,8 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 | **P-18** | Real | En la papelera de la Bodega hay restos medio quemados de un certificado de arte falsificado con la nota «Denuncia el 2 de enero». |
 | **P-19** | Real | Testigos del brindis confirman que nadie actuó por rencor pasado, sino por pánico a una denuncia judicial al acabar las fiestas. |
 | **P-20** | Real | El/La Notario/a certificó antes de la cena que el testamento era irrevocable desde el año pasado. |
-| **P-21** | Humo | Apareció una nota arrugada en la entrada que dice «Año nuevo, cuentas saldadas», pero resultó ser un papelito de una bolsa de cotillón. |
-| **P-22** | Humo | El reloj de pared del pasillo va 12 minutos atrasado por falta de pila (casi os hace comer las uvas tarde), pero no cambia la cronología. |
+| **P-21** | Real | En el móvil de Don Aurelio hay un mensaje enviado a las 22:15 a su abogado: «Mañana te mando el informe pericial de los cuadros». |
+| **P-22** | Real | La víctima no tenía rencillas sentimentales ni familiares recientes; su único frente abierto era una operación económica de alto valor. |
 
 ### Categoría 4: SOSPECHOSO (6 Reales + 2 Humo)
 
@@ -234,8 +234,8 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 | **P-26** | Real | El/La Arquitecto/a y el/la Astrólogo/a coincidieron en la Terraza/Jardín durante los petardos; se confirman mutuamente. |
 | **P-27** | Real | El/La Catador/a no salió de la Cocina en toda la franja crítica, confirmado por el/la Chef. |
 | **P-28** | Real | Por su lesión de muñeca, el/la Cerrajero/a no pudo levantar un objeto pesado ni arrastrar un cadáver. |
-| **P-29** | Humo | Un pañuelo con perfume carísimo apareció junto a la puerta del Baño/Lavadero; pertenece a la propia víctima. |
-| **P-30** | Humo | Alguien tiró una caja de petardos cerca de la terraza a las 23:55; se investigó si era una trampa del asesino, pero fueron unos chavales del pueblo. |
+| **P-29** | Real | El registro de llamadas del/de la Heredero/a Arruinado/a confirma que estuvo al teléfono con su banco desde las 23:48 hasta las 00:01 en el pasillo. |
+| **P-30** | Humo | Se encontró un botón dorado suelto junto a la puerta de la Bodega; tras revisarlo, resultó ser de una cortina vieja del cortijo. |
 
 ---
 
