@@ -74,7 +74,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Snob extremo. Habla de sales, manantiales y desprecia el agua del grifo de la Axarquía.
 * **Móviles posibles:** Venganza Personal / Estafa.
-* **Habilidad (1/día) — *Cata de Humo*:** Enseña una pista de ventanilla a los árbitros y te dirán si es **Real** o **Humo**. Si resulta ser **Humo**, te dejan **ver 1 pista Real gratis** de esa misma categoría.
+* **Habilidad (1/día) — *Paladar Fino*:** Elige una de las 4 categorías de ventanilla (*Arma, Sitio, Móvil o Sospechoso*) y los árbitros te dejan **ver 1 pista gratis** de esa categoría.
 * **Tu secreto:** Rellenaste botellas de agua mineral alpina de 80 € con agua del grifo de la casa rural.
 * **Tus 2 coartadas:** *(1) Estuve en la Cocina discutiendo el pH del agua con el/la Chef durante los petardos.* / *(2) Fui un momento al Baño antes de cenar a enjuagarme el paladar.*
 * **Tus 2 pistas iniciales:**
@@ -85,7 +85,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Elegante, calculador y experto en poner precio a cualquier cacharro del cortijo.
 * **Móviles posibles:** Estafa / Deuda de Juego.
-* **Habilidad (1/día) — *Tasación a Quemarropa*:** Obliga a un jugador a responder **sí o no** (verdad literal) sobre si posee o ha visto una pista o arma concreta.
+* **Habilidad (1/día) — *Peritaje Falsificado*:** Envía **1 informe o rumor anónimo** (verdadero o inventado a tu elección) al expediente de otro invitado a través de los árbitros para sembrar dudas o desviar sospechas.
 * **Tu secreto personal:** Te llevaste a escondidas una cucharilla del servicio pensando que era plata del siglo XVIII (en el mango pone «IKEA»).
 * **Tus 2 coartadas:** *(1) Estuve en el Comedor intentando calmar a Kala debajo de la mesa cuando empezaron los petardos.* *(Falsa: puedes usarla para farolear).* / *(2) Pasé por el Salón antes del brindis.*
 * **Tus 2 pistas iniciales:**
@@ -97,7 +97,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Obsesionado con estructuras, planos, salidas y metros cuadrados.
 * **Móviles posibles:** Deuda de Juego / Venganza Personal.
-* **Habilidad (1/día) — *Ojo de Plano*:** Pide a los árbitros **1 dato extra** sobre una habitación o coartada que ya haya salido en la partida.
+* **Habilidad (1/día) — *Ojo de Plano*:** Elige 1 estancia del cortijo: los árbitros te dicen **cuántas personas** estuvieron realmente allí durante los petardos (23:50–00:00) o si el crimen ocurrió en ella (sí o no).
 * **Tu secreto:** Tu último castillo hinchable de lujo salió volando en la boda de un marqués en Marbella y te han denunciado.
 * **Tus 2 coartadas:** *(1) Estuve en la Terraza/Jardín viendo los fuegos artificiales de Cómpeta con el/la Astrólogo/a durante los petardos.* / *(2) Miré los techos del Salón al llegar.*
 * **Tus 2 pistas iniciales:**
@@ -108,7 +108,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Cotilla aristocrático, siempre libreta en mano buscando el escándalo de Nochevieja.
 * **Móviles posibles:** Chantaje Escandaloso / Traición Sentimental.
-* **Habilidad (1/día) — *Chismorreo VIP*:** Mira **1 pista** que se hayan pasado dos jugadores en un intercambio reciente (sin ver el resto de sus manos).
+* **Habilidad (1/día) — *Chismorreo VIP*:** Elige a otro invitado y los árbitros te dejan **ver 1 pista al azar** de las que tiene en mano (el objetivo no sabe cuál has visto).
 * **Tu secreto:** Te inventas el 80 % de las entrevistas que publicas y llevas meses rebuscando en la basura del anfitrión.
 * **Tus 2 coartadas:** *(1) Estuve en el Comedor preparando el cotillón con el/la Notario/a durante los petardos.* / *(2) Me retoqué en el Baño antes de cenar.*
 * **Tus 2 pistas iniciales:**
@@ -119,7 +119,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Siniestro, metódico y demasiado entusiasta con los cadáveres y los químicos (Kala te mira raro).
 * **Móviles posibles:** Estafa / Venganza Personal.
-* **Habilidad (1/día) — *Examen Post-Mortem*:** Elige una pista o arma y pregunta a los árbitros su categoría o si encaja con el crimen.
+* **Habilidad (1/día) — *Examen Post-Mortem*:** Pregunta a los árbitros (**sí o no**) si un Arma o Móvil concreto encaja con el crimen, o consulta gratis **1 pista del Expediente de Víctima** si hay algún muerto.
 * **Tu secreto:** Rellenaste el caniche premiado de una condesa con espuma de sofá barato y le pusiste un ojo de botón.
 * **Tus 2 coartadas:** *(1) Estuve solo/a en el Baño/Lavadero durante los petardos intentando quitarme una mancha de vino dulce de la chaqueta.* / *(2) Pasé por la Cocina a pedir hielo antes de cenar.*
 * **Tus 2 pistas iniciales:**
@@ -130,7 +130,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Burocrático, solemne, habla como si levantara acta de cada uva.
 * **Móviles posibles:** Herencia y Título / Chantaje Escandaloso.
-* **Habilidad (1/día) — *Fe Pública*:** Pregunta a los árbitros (**sí o no**) si dos coartadas o versiones concretas chocan entre sí.
+* **Habilidad (1/día) — *Fe Pública*:** Elige a dos invitados: los árbitros te confirman (**sí o no**) si ambos estuvieron realmente juntos en la misma estancia durante los petardos (23:50–00:00).
 * **Tu secreto:** Tienes 14 multas de aparcamiento en Málaga sin pagar y estuviste rompiendo citaciones en el baño.
 * **Tus 2 coartadas:** *(1) Estuve en el Comedor con el/la Cronista revisando las copas de cava durante los petardos.* / *(2) Dejé mi maletín en el Salón al entrar.*
 * **Tus 2 pistas iniciales:**
@@ -152,7 +152,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Discreto, técnico y obsesionado con cerraduras, pestillos y seguridad.
 * **Móviles posibles:** Deuda de Juego / Estafa.
-* **Habilidad (1/día) — *Cerrojazo*:** Anula o bloquea un **intercambio de pistas (1×1)** entre otros dos jugadores en el momento (los bloqueados recuperan su ficha).
+* **Habilidad (1/día) — *Ganzúa Maestra*:** Compra y tacha **1 pista de ventanilla por solo 1 ficha** en lugar de 2 (o anula un intercambio 1×1 entre otros dos jugadores devolviéndoles la ficha).
 * **Tu secreto:** Te hiciste el esguince de muñeca intentando forzar la despensa del jamón de bellota sin llave.
 * **Tus 2 coartadas:** *(1) Estuve solo/a junto a la despensa durante los petardos (puedes decir que revisabas las cerraduras de la casa).* / *(2) Comprobé la cerradura de la entrada al llegar.*
 * **Tus 2 pistas iniciales:**
@@ -163,7 +163,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Dramático, temperamental y defensor a muerte de su «alta cocina» de Nochevieja.
 * **Móviles posibles:** Venganza Personal / Traición Sentimental.
-* **Habilidad (1/día) — *Confesión en los Fogones*:** Obliga a alguien a responder **sí o no** sobre si posee alguna pista ligada a una estancia concreta (verdad literal).
+* **Habilidad (1/día) — *Confesión en los Fogones*:** Obliga a otro jugador a responder **sí o no** (verdad literal) sobre si tiene en su mano alguna pista de una categoría concreta (*Arma, Sitio, Móvil, Sospechoso o Secreto*).
 * **Tu secreto:** La «espuma de bogavante de autor» de la cena de Nochevieja era ensaladilla rusa de supermercado pasada por la batidora.
 * **Tus 2 coartadas:** *(1) No salí de la Cocina durante los petardos; estuve preparando las uvas y discutiendo con el/la Catador/a.* / *(2) Llevé bandejas al Comedor antes del brindis.*
 * **Tus 2 pistas iniciales:**
@@ -174,7 +174,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 
 * **Tono:** Místico, intenso y teatral; culpa a Mercurio retrógrado del cambio de año.
 * **Móviles posibles:** Chantaje Escandaloso / Herencia y Título.
-* **Habilidad (1/día) — *Carta Astral Envenenada*:** Envía 1 rumor falso anónimo (sin sello oficial de árbitros) o 1 pista real de forma anónima a otro jugador vía árbitro.
+* **Habilidad (1/día) — *Lectura del Destino*:** Elige a un invitado: los árbitros te confirman (**sí o no**) si su coartada de los petardos es real, o te dan un indicio verdadero sobre su secreto personal.
 * **Tu secreto:** Sacas todos tus horóscopos de Año Nuevo de una app gratuita y no distingues la Osa Mayor de una farola de Cómpeta.
 * **Tus 2 coartadas:** *(1) Estuve en la Terraza/Jardín leyendo las estrellas con el/la Arquitecto/a durante los petardos.* / *(2) Medité cinco minutos en el Baño antes de cenar.*
 * **Tus 2 pistas iniciales:**

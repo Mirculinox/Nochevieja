@@ -119,8 +119,8 @@ insert into public.players (
   1, 'AGUA-01', 'Catador/a de Aguas Minerales',
   'Snob extremo. Habla de sales, manantiales y desprecia el agua del grifo de la Axarquía.',
   'Venganza Personal / Estafa',
-  'Cata de Humo',
-  'Enseña una pista de ventanilla a los árbitros y te dirán si es Real o Humo. Si es Humo, te dejan ver 1 pista Real gratis de esa misma categoría.',
+  'Paladar Fino',
+  'Elige una de las 4 categorías de ventanilla (Arma, Sitio, Móvil o Sospechoso) y los árbitros te dejan ver 1 pista gratis de esa categoría.',
   'Rellenaste botellas de agua mineral alpina de 80 € con agua del grifo de la casa rural.',
   '["Estuve en la Cocina discutiendo el pH del agua con el/la Chef durante los petardos.", "Fui un momento al Baño antes de cenar a enjuagarme el paladar."]'::jsonb,
   false, null
@@ -129,8 +129,8 @@ insert into public.players (
   2, 'ORO-02', 'Tasador/a de Antigüedades Dudosas',
   'Elegante, calculador y experto en poner precio a cualquier cacharro del cortijo.',
   'Estafa / Deuda de Juego',
-  'Tasación a Quemarropa',
-  'Obliga a un jugador a responder sí o no (verdad literal) sobre si posee o ha visto una pista o arma concreta.',
+  'Peritaje Falsificado',
+  'Envía 1 informe o rumor anónimo (verdadero o inventado a tu elección) al expediente de otro invitado a través de los árbitros para sembrar dudas o desviar sospechas.',
   'Te llevaste a escondidas una cucharilla del servicio pensando que era plata del siglo XVIII (en el mango pone «IKEA»).',
   '["Estuve en el Comedor intentando calmar a Kala debajo de la mesa cuando empezaron los petardos. (FALSA: úsala para farolear)", "Pasé por el Salón antes del brindis."]'::jsonb,
   true,
@@ -141,7 +141,7 @@ insert into public.players (
   'Obsesionado con estructuras, planos, salidas y metros cuadrados.',
   'Deuda de Juego / Venganza Personal',
   'Ojo de Plano',
-  'Pide a los árbitros 1 dato extra sobre una habitación o coartada que ya haya salido en la partida.',
+  'Elige 1 estancia del cortijo: los árbitros te dicen cuántas personas estuvieron realmente allí en los petardos (23:50-00:00) o si el crimen ocurrió en ella (sí o no).',
   'Tu último castillo hinchable de lujo salió volando en la boda de un marqués en Marbella y te han denunciado.',
   '["Estuve en la Terraza/Jardín viendo los fuegos artificiales de Cómpeta con el/la Astrólogo/a durante los petardos.", "Miré los techos del Salón al llegar."]'::jsonb,
   false, null
@@ -151,7 +151,7 @@ insert into public.players (
   'Cotilla aristocrático, siempre libreta en mano buscando el escándalo de Nochevieja.',
   'Chantaje Escandaloso / Traición Sentimental',
   'Chismorreo VIP',
-  'Mira 1 pista que se hayan pasado dos jugadores en un intercambio reciente (sin ver el resto de sus manos).',
+  'Elige a otro invitado y los árbitros te dejan ver 1 pista al azar de las que tiene en mano (el objetivo no sabe cuál has visto).',
   'Te inventas el 80 % de las entrevistas que publicas y llevas meses rebuscando en la basura del anfitrión.',
   '["Estuve en el Comedor preparando el cotillón con el/la Notario/a durante los petardos.", "Me retoqué en el Baño antes de cenar."]'::jsonb,
   false, null
@@ -161,7 +161,7 @@ insert into public.players (
   'Siniestro, metódico y demasiado entusiasta con los cadáveres y los químicos (Kala te mira raro).',
   'Estafa / Venganza Personal',
   'Examen Post-Mortem',
-  'Elige una pista o arma y pregunta a los árbitros su categoría o si encaja con el crimen.',
+  'Pregunta a los árbitros (sí o no) si un Arma o Móvil concreto encaja con el crimen, o consulta gratis 1 pista del Expediente de Víctima si hay algún muerto.',
   'Rellenaste el caniche premiado de una condesa con espuma de sofá barato y le pusiste un ojo de botón.',
   '["Estuve solo/a en el Baño/Lavadero durante los petardos intentando quitarme una mancha de vino dulce de la chaqueta.", "Pasé por la Cocina a pedir hielo antes de cenar."]'::jsonb,
   false, null
@@ -171,7 +171,7 @@ insert into public.players (
   'Burocrático, solemne, habla como si levantara acta de cada uva.',
   'Herencia y Título / Chantaje Escandaloso',
   'Fe Pública',
-  'Pregunta a los árbitros (sí o no) si dos coartadas o versiones concretas chocan entre sí.',
+  'Elige a dos invitados: los árbitros te confirman (sí o no) si ambos estuvieron realmente juntos en la misma estancia durante los petardos (23:50-00:00).',
   'Tienes 14 multas de aparcamiento en Málaga sin pagar y estuviste rompiendo citaciones en el baño.',
   '["Estuve en el Comedor con el/la Cronista revisando las copas de cava durante los petardos.", "Dejé mi maletín en el Salón al entrar."]'::jsonb,
   false, null
@@ -190,8 +190,8 @@ insert into public.players (
   8, 'LLAVE-08', 'Cerrajero/a de Cajas Fuertes Reales',
   'Discreto, técnico y obsesionado con cerraduras, pestillos y seguridad.',
   'Deuda de Juego / Estafa',
-  'Cerrojazo',
-  'Anula o bloquea un intercambio de pistas (1x1) entre otros dos jugadores en el momento (los bloqueados recuperan su ficha).',
+  'Ganzúa Maestra',
+  'Compra y tacha 1 pista de ventanilla por solo 1 ficha en lugar de 2 (o anula un intercambio 1x1 entre otros dos jugadores devolviéndoles la ficha).',
   'Te hiciste el esguince de muñeca intentando forzar la despensa del jamón de bellota sin llave.',
   '["Estuve solo/a junto a la despensa durante los petardos (puedes decir que revisabas las cerraduras de la casa).", "Comprobé la cerradura de la entrada al llegar."]'::jsonb,
   false, null
@@ -201,7 +201,7 @@ insert into public.players (
   'Dramático, temperamental y defensor a muerte de su «alta cocina» de Nochevieja.',
   'Venganza Personal / Traición Sentimental',
   'Confesión en los Fogones',
-  'Obliga a alguien a responder sí o no sobre si posee alguna pista ligada a una estancia concreta (verdad literal).',
+  'Obliga a otro jugador a responder sí o no (verdad literal) sobre si tiene en su mano alguna pista de una categoría concreta (Arma, Sitio, Móvil, Sospechoso o Secreto).',
   'La «espuma de bogavante de autor» de la cena de Nochevieja era ensaladilla rusa de supermercado pasada por la batidora.',
   '["No salí de la Cocina durante los petardos; estuve preparando las uvas y discutiendo con el/la Catador/a.", "Llevé bandejas al Comedor antes del brindis."]'::jsonb,
   false, null
@@ -210,8 +210,8 @@ insert into public.players (
   10, 'ASTRO-10', 'Astrólogo/a de la Alta Sociedad',
   'Místico, intenso y teatral; culpa a Mercurio retrógrado del cambio de año.',
   'Chantaje Escandaloso / Herencia y Título',
-  'Carta Astral Envenenada',
-  'Envía 1 rumor falso anónimo (sin sello oficial de árbitros) o 1 pista real de forma anónima a otro jugador vía árbitro.',
+  'Lectura del Destino',
+  'Elige a un invitado: los árbitros te confirman (sí o no) si su coartada de los petardos es real, o te dan un indicio verdadero sobre su secreto personal.',
   'Sacas todos tus horóscopos de Año Nuevo de una app gratuita y no distingues la Osa Mayor de una farola de Cómpeta.',
   '["Estuve en la Terraza/Jardín leyendo las estrellas con el/la Arquitecto/a durante los petardos.", "Medité cinco minutos en el Baño antes de cenar."]'::jsonb,
   false, null
