@@ -279,7 +279,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
       : player.clues || [];
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-28">
       {/* Cabecera fija */}
       <header className="sticky top-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-b border-[#c9a24b]/25 px-4 py-3">
         <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
@@ -1143,7 +1143,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
       </main>
 
       {/* Barra de navegación inferior móvil */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-t border-[#c9a24b]/25 px-2 py-2">
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-t border-[#c9a24b]/25 px-2 pt-2 safe-bottom">
         <div className="max-w-xl mx-auto grid grid-cols-4 gap-1">
           {(
             [

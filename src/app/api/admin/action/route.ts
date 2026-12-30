@@ -440,6 +440,168 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
+      case "create_clue": {
+        const text = String(body.text || "").trim();
+        const category = String(body.category || "Sospechoso");
+        const isHumo = Boolean(body.isHumo);
+        const assignToPlayerId = body.assignToPlayerId
+          ? Number(body.assignToPlayerId)
+          : null;
+
+        if (!text) {
+          return NextResponse.json(
+            { error: "Escribe el texto de la pista o rumor." },
+            { status: 400 }
+          );
+        }
+
+        const customId = `E-${Math.floor(100 + Math.random() * 900)}`;
+        const { error: insertErr } = await supabase.from("clues").insert({
+          id: customId,
+          source: "ventanilla",
+          category,
+          is_humo: isHumo,
+          text,
+          is_bought: false,
+          in_victim_folder: false,
+        });
+
+        if (insertErr) {
+          return NextResponse.json(
+            { error: "No se pudo crear la pista." },
+            { status: 500 }
+          );
+        }
+
+        if (assignToPlayerId) {
+          await supabase.from("player_clues").upsert(
+            {
+              player_id: assignToPlayerId,
+              clue_id: customId,
+              access_type: "owned",
+              granted_at: new Date().toISOString(),
+            },
+            { onConflict: "player_id,clue_id" }
+          );
+        }
+
+        await logActivity(
+          `✍️ Creada pista extra ${customId} (${category}${
+            isHumo ? " · HUMO" : ""
+          })${assignToPlayerId ? ` y enviada al jugador #${assignToPlayerId}` : ""}.`
+        );
+        await bumpGameState();
+        return NextResponse.json({ ok: true, id: customId });
+      }
+
+      case "update_clue": {
+        const clueId = String(body.clueId || "");
+        const text = String(body.text || "").trim();
+        const isHumo = Boolean(body.isHumo);
+
+        if (!clueId || !text) {
+          return NextResponse.json(
+            { error: "Falta el ID o texto de la pista." },
+            { status: 400 }
+          );
+        }
+
+        await supabase
+          .from("clues")
+          .update({ text, is_humo: isHumo })
+          .eq("id", clueId);
+
+        await logActivity(`✏️ Editada la pista ${clueId}.`);
+        await bumpGameState();
+        return NextResponse.json({ ok: true });
+      }
+
+      case "delete_clue": {
+        const clueId = String(body.clueId || "");
+        if (!clueId.startsWith("E-")) {
+          return NextResponse.json(
+            { error: "Solo se pueden eliminar pistas extra creadas manualmente (E-XXX)." },
+            { status: 400 }
+          );
+        }
+        await supabase.from("clues").delete().eq("id", clueId);
+        await logActivity(`🗑️ Eliminada pista extra ${clueId}.`);
+        await bumpGameState();
+        return NextResponse.json({ ok: true });
+      }
+
+      case "reset_game": {
+        // 1. Delete custom clues (E-*)
+        await supabase.from("clues").delete().like("id", "E-%");
+
+        // 2. Reset all standard clues
+        await supabase
+          .from("clues")
+          .update({
+            is_bought: false,
+            bought_by_player_id: null,
+            in_victim_folder: false,
+          })
+          .neq("id", "");
+
+        // 3. Reset player_clues to initial 20 assignments
+        await supabase.from("player_clues").delete().gt("id", 0);
+        const initialAssignments = [
+          { player_id: 1, clue_id: "I-01", access_type: "owned" },
+          { player_id: 1, clue_id: "I-02", access_type: "owned" },
+          { player_id: 2, clue_id: "I-03", access_type: "owned" },
+          { player_id: 2, clue_id: "I-04", access_type: "owned" },
+          { player_id: 3, clue_id: "I-05", access_type: "owned" },
+          { player_id: 3, clue_id: "I-06", access_type: "owned" },
+          { player_id: 4, clue_id: "I-07", access_type: "owned" },
+          { player_id: 4, clue_id: "I-08", access_type: "owned" },
+          { player_id: 5, clue_id: "I-09", access_type: "owned" },
+          { player_id: 5, clue_id: "I-10", access_type: "owned" },
+          { player_id: 6, clue_id: "I-11", access_type: "owned" },
+          { player_id: 6, clue_id: "I-12", access_type: "owned" },
+          { player_id: 7, clue_id: "I-13", access_type: "owned" },
+          { player_id: 7, clue_id: "I-14", access_type: "owned" },
+          { player_id: 8, clue_id: "I-15", access_type: "owned" },
+          { player_id: 8, clue_id: "I-16", access_type: "owned" },
+          { player_id: 9, clue_id: "I-17", access_type: "owned" },
+          { player_id: 9, clue_id: "I-18", access_type: "owned" },
+          { player_id: 10, clue_id: "I-19", access_type: "owned" },
+          { player_id: 10, clue_id: "I-20", access_type: "owned" },
+        ];
+        await supabase.from("player_clues").insert(initialAssignments);
+
+        // 4. Reset players (keeping player_real_name so you don't have to retype friends' names!)
+        await supabase
+          .from("players")
+          .update({
+            coins: 5,
+            ability_used_day1: false,
+            ability_used_day2: false,
+            is_alive: true,
+            died_at: null,
+            validated_secrets: 0,
+            notebook: {},
+            accusation: null,
+          })
+          .gt("id", 0);
+
+        // 5. Reset game_state and activity_log
+        await supabase.from("activity_log").delete().gt("id", 0);
+        await supabase
+          .from("game_state")
+          .update({
+            current_day: 1,
+            voting_open: false,
+            last_announcement:
+              "¡Bienvenidos a la casa rural de Cómpeta! El anfitrión ha aparecido muerto en el Salón tras los petardos.",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", 1);
+
+        await logActivity("🔄 Partida reiniciada a cero (Día 1, 5 fichas, pistas iniciales).");
+        return NextResponse.json({ ok: true });
+      }
+
       default:
         return NextResponse.json(
           { error: `Acción no soportada: ${action}` },

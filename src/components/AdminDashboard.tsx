@@ -15,8 +15,10 @@ import {
   LogOut,
   Megaphone,
   Minus,
+  Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   ScrollText,
   ShieldCheck,
   Skull,
@@ -62,6 +64,17 @@ export default function AdminDashboard() {
 
   // Name editing
   const [nameDrafts, setNameDrafts] = useState<Record<number, string>>({});
+
+  // Custom clue creation & editing
+  const [showCreateClue, setShowCreateClue] = useState(false);
+  const [newClueText, setNewClueText] = useState("");
+  const [newClueCategory, setNewClueCategory] = useState<string>("Sospechoso");
+  const [newClueIsHumo, setNewClueIsHumo] = useState(true);
+  const [newClueSendDirect, setNewClueSendDirect] = useState(true);
+
+  const [editingClueId, setEditingClueId] = useState<string | null>(null);
+  const [editClueText, setEditClueText] = useState("");
+  const [editClueIsHumo, setEditClueIsHumo] = useState(false);
 
   function showToast(type: "ok" | "err", text: string) {
     setToast({ type, text });
@@ -219,7 +232,7 @@ export default function AdminDashboard() {
     });
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-28">
       {/* Cabecera Admin */}
       <header className="sticky top-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-b border-[#c9a24b]/30 px-4 py-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
@@ -815,6 +828,100 @@ export default function AdminDashboard() {
               </button>
             </section>
 
+            {/* Crear pista o rumor personalizado (Astrólogo / improvisación) */}
+            <section className="dossier-card rounded-2xl p-4 space-y-3">
+              <button
+                type="button"
+                onClick={() => setShowCreateClue((v) => !v)}
+                className="w-full flex items-center justify-between text-left cursor-pointer"
+              >
+                <span className="font-serif text-sm uppercase tracking-wider text-[#e2c278] flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  Crear Pista / Rumor Personalizado
+                </span>
+                <span className="text-xs text-[#9c8f77]">
+                  {showCreateClue ? "Cerrar" : "Abrir"}
+                </span>
+              </button>
+
+              {showCreateClue && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const res = await runAction(
+                      {
+                        action: "create_clue",
+                        text: newClueText,
+                        category: newClueCategory,
+                        isHumo: newClueIsHumo,
+                        assignToPlayerId: newClueSendDirect
+                          ? selectedPlayerId
+                          : null,
+                      },
+                      "Pista/rumor personalizado creado."
+                    );
+                    if (res?.ok) {
+                      setNewClueText("");
+                      setShowCreateClue(false);
+                    }
+                  }}
+                  className="space-y-3 pt-2 border-t border-[#c9a24b]/15"
+                >
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={newClueCategory}
+                      onChange={(e) => setNewClueCategory(e.target.value)}
+                      className="rounded-xl bg-[#0e1017] border border-[#c9a24b]/30 px-3 py-2 text-xs text-[#f6eedc]"
+                    >
+                      {["Arma", "Sitio", "Móvil", "Sospechoso"].map((c) => (
+                        <option key={c} value={c}>
+                          Categoría: {c}
+                        </option>
+                      ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={() => setNewClueIsHumo((v) => !v)}
+                      className={`rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer ${
+                        newClueIsHumo
+                          ? "bg-amber-950/70 border-amber-500/45 text-amber-200"
+                          : "bg-emerald-950/70 border-emerald-500/45 text-emerald-200"
+                      }`}
+                    >
+                      {newClueIsHumo ? "Tipo: HUMO / Rumor" : "Tipo: REAL"}
+                    </button>
+                  </div>
+
+                  <textarea
+                    rows={3}
+                    placeholder="Escribe el texto de la pista o el rumor falso del Astrólogo..."
+                    value={newClueText}
+                    onChange={(e) => setNewClueText(e.target.value)}
+                    className="w-full rounded-xl bg-[#0e1017] border border-[#c9a24b]/25 p-3 text-xs text-[#f6eedc] placeholder:text-[#5c5448]"
+                  />
+
+                  <label className="flex items-center gap-2 text-xs text-[#d2c5ae] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newClueSendDirect}
+                      onChange={(e) => setNewClueSendDirect(e.target.checked)}
+                      className="accent-[#c9a24b] w-4 h-4"
+                    />
+                    Enviar directamente al invitado seleccionado arriba
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={busy || !newClueText.trim()}
+                    className="w-full py-2.5 rounded-xl bg-[#c9a24b] text-[#14110b] font-serif font-semibold text-xs uppercase tracking-wider disabled:opacity-40 cursor-pointer"
+                  >
+                    Guardar y Crear Pista
+                  </button>
+                </form>
+              )}
+            </section>
+
             {/* Lista Maestra manual (P-01 a P-30 + I-01 a I-20) */}
             <section className="dossier-card rounded-2xl p-4 space-y-3">
               <h3 className="font-serif text-sm uppercase tracking-wider text-[#e2c278]">
@@ -886,6 +993,58 @@ export default function AdminDashboard() {
                         {c.text}
                       </p>
 
+                      {editingClueId === c.id && (
+                        <div className="space-y-2 pt-2 border-t border-[#c9a24b]/15">
+                          <textarea
+                            rows={2}
+                            value={editClueText}
+                            onChange={(e) => setEditClueText(e.target.value)}
+                            className="w-full rounded-lg bg-[#090b10] border border-[#c9a24b]/35 p-2 text-xs text-[#f6eedc]"
+                          />
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="flex items-center gap-1.5 text-[11px] text-[#d2c5ae]">
+                              <input
+                                type="checkbox"
+                                checked={editClueIsHumo}
+                                onChange={(e) =>
+                                  setEditClueIsHumo(e.target.checked)
+                                }
+                                className="accent-[#c9a24b]"
+                              />
+                              Es Humo
+                            </label>
+                            <div className="flex gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setEditingClueId(null)}
+                                className="px-2.5 py-1 rounded-lg bg-[#1c1f2e] text-[11px] text-[#b5a78c] cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={async () => {
+                                  const res = await runAction(
+                                    {
+                                      action: "update_clue",
+                                      clueId: c.id,
+                                      text: editClueText,
+                                      isHumo: editClueIsHumo,
+                                    },
+                                    `Pista ${c.id} actualizada.`
+                                  );
+                                  if (res?.ok) setEditingClueId(null);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#c9a24b] text-[#14110b] font-semibold text-[11px] cursor-pointer"
+                              >
+                                Guardar
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         <button
                           disabled={busy}
@@ -901,7 +1060,7 @@ export default function AdminDashboard() {
                               `Pista ${c.id} enviada (Solo vista).`
                             )
                           }
-                          className="px-2.5 py-1 rounded-lg bg-[#1a1d2b] border border-[#c9a24b]/30 text-[11px] text-[#e2c278] cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#1a1d2b] border border-[#c9a24b]/30 text-[11px] text-[#e2c278] cursor-pointer"
                         >
                           Dar Vista
                         </button>
@@ -920,7 +1079,7 @@ export default function AdminDashboard() {
                                 `Pista ${c.id} COMPRADA y tachada.`
                               )
                             }
-                            className="px-2.5 py-1 rounded-lg bg-[#8b1e2d]/40 border border-[#e65c6f]/45 text-[11px] text-[#ffd0d7] cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg bg-[#8b1e2d]/40 border border-[#e65c6f]/45 text-[11px] text-[#ffd0d7] cursor-pointer"
                           >
                             Comprar y Tachar
                           </button>
@@ -939,10 +1098,38 @@ export default function AdminDashboard() {
                               `Pista ${c.id} entregada en mano (0 fichas).`
                             )
                           }
-                          className="px-2.5 py-1 rounded-lg bg-emerald-950/50 border border-emerald-500/35 text-[11px] text-emerald-300 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-950/50 border border-emerald-500/35 text-[11px] text-emerald-300 cursor-pointer"
                         >
-                          Dar en mano (0 fichas)
+                          Dar en mano (0)
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingClueId(c.id);
+                            setEditClueText(c.text);
+                            setEditClueIsHumo(Boolean(c.is_humo));
+                          }}
+                          className="px-2 py-1.5 rounded-lg bg-[#191c28] border border-[#c9a24b]/20 text-[11px] text-[#b5a78c] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" /> Editar
+                        </button>
+                        {c.id.startsWith("E-") && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              if (confirm(`¿Eliminar pista extra ${c.id}?`)) {
+                                runAction(
+                                  { action: "delete_clue", clueId: c.id },
+                                  `Pista ${c.id} eliminada.`
+                                );
+                              }
+                            }}
+                            className="px-2 py-1.5 rounded-lg bg-[#2a0e16] border border-[#e65c6f]/40 text-[11px] text-[#ff9aa9] cursor-pointer"
+                          >
+                            Borrar
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -1059,36 +1246,70 @@ export default function AdminDashboard() {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 4: REGISTRO DE ACTIVIDAD */}
+        {/* TAB 4: REGISTRO DE ACTIVIDAD Y REINICIO */}
         {/* ============================================================ */}
         {activeTab === "registro" && (
-          <section className="dossier-card rounded-2xl p-4 space-y-2.5">
-            <h2 className="font-serif text-sm uppercase tracking-wider text-[#e2c278] flex items-center gap-2">
-              <History className="w-4 h-4" />
-              Últimos Movimientos (Árbitros)
-            </h2>
-            <div className="space-y-1.5">
-              {activityLog.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/15 px-3 py-2 text-xs text-[#d2c5ae] flex items-start justify-between gap-2"
-                >
-                  <span>{item.message}</span>
-                  <span className="font-mono text-[10px] text-[#7a705d] shrink-0">
-                    {new Date(item.created_at).toLocaleTimeString("es-ES", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
+          <div className="space-y-4">
+            <section className="dossier-card rounded-2xl p-4 space-y-2.5">
+              <h2 className="font-serif text-sm uppercase tracking-wider text-[#e2c278] flex items-center gap-2">
+                <History className="w-4 h-4" />
+                Últimos Movimientos (Árbitros)
+              </h2>
+              <div className="space-y-1.5">
+                {activityLog.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl bg-[#0f1119] border border-[#c9a24b]/15 px-3 py-2 text-xs text-[#d2c5ae] flex items-start justify-between gap-2"
+                  >
+                    <span>{item.message}</span>
+                    <span className="font-mono text-[10px] text-[#7a705d] shrink-0">
+                      {new Date(item.created_at).toLocaleTimeString("es-ES", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-2xl bg-[#240b12]/70 border border-[#e65c6f]/40 p-4 space-y-2.5">
+              <h3 className="font-serif text-xs uppercase tracking-wider text-[#ff9aa9] flex items-center gap-2">
+                <RotateCcw className="w-4 h-4" />
+                Zona de Pruebas / Reinicio
+              </h3>
+              <p className="text-xs text-[#e5b8c0] leading-relaxed">
+                Devuelve la partida al Día 1 con 5 fichas, todos vivos, pistas
+                iniciales restauradas y libretas vacías (conserva los nombres
+                reales de los amigos).
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    confirm(
+                      "⚠️ ¿Seguro que quieres REINICIAR TODA LA PARTIDA a cero?"
+                    ) &&
+                    confirm("Confirmación final: se borrarán libretas, votos y pistas compradas.")
+                  ) {
+                    runAction(
+                      { action: "reset_game" },
+                      "Partida reiniciada a cero correctamente."
+                    );
+                  }
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#8b1e2d] hover:bg-[#a62639] text-[#fde2e6] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              >
+                Reiniciar Partida a Cero
+              </button>
+            </section>
+          </div>
         )}
       </main>
 
       {/* Barra inferior de navegación Admin */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-t border-[#c9a24b]/25 px-2 py-2">
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0d0f16]/95 backdrop-blur-md border-t border-[#c9a24b]/25 px-2 pt-2 safe-bottom">
         <div className="max-w-3xl mx-auto grid grid-cols-4 gap-1">
           {(
             [
