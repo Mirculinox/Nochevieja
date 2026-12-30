@@ -24,9 +24,9 @@ import {
   WEAPONS,
 } from "@/lib/game-data";
 import { STORY_CASE } from "@/lib/story-data";
+import DeductionNotebook from "@/components/DeductionNotebook";
 import type {
   GameState,
-  MarkStatus,
   NotebookData,
   PlayerData,
 } from "@/lib/types";
@@ -39,12 +39,6 @@ interface RosterItem {
 }
 
 type TabId = "caso" | "ficha" | "pistas" | "libreta" | "acusar";
-
-function cycleStatus(current: MarkStatus | undefined): MarkStatus {
-  if (!current || current === "none") return "discarded";
-  if (current === "discarded") return "suspect";
-  return "none";
-}
 
 export default function PlayerDashboard({ code }: { code: string }) {
   const router = useRouter();
@@ -745,284 +739,14 @@ export default function PlayerDashboard({ code }: { code: string }) {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 4: LIBRETA DE DEDUCCIÓN */}
+        {/* TAB 4: LIBRETA DE DEDUCCIÓN CON PLANO INTERACTIVO */}
         {/* ============================================================ */}
         {activeTab === "libreta" && (
-          <div className="space-y-7 pb-4">
-            <div className="flex items-center justify-between border-b hairline pb-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a69a86]">
-                Toca: Normal · ✕ Descartado · ★ Sospechoso
-              </p>
-              <span className="font-mono text-[10px] text-[#c49e58] shrink-0">
-                {saveState === "saving"
-                  ? "Guardando..."
-                  : saveState === "saved"
-                  ? "Guardado"
-                  : ""}
-              </span>
-            </div>
-
-            {/* 1. Sospechosos con miniatura de retrato */}
-            <section className="space-y-2">
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
-                I. Sospechosos
-              </h3>
-              <div className="divide-y hairline">
-                {SUSPECTS.map((s, idx) => {
-                  const status = notebook.suspects?.[s.name] || "none";
-                  const note = notebook.suspectNotes?.[s.name] || "";
-                  return (
-                    <div
-                      key={s.name}
-                      className={`py-3 transition ${
-                        status === "discarded" ? "opacity-45" : ""
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          scheduleNotebookSave({
-                            ...notebook,
-                            suspects: {
-                              ...(notebook.suspects || {}),
-                              [s.name]: cycleStatus(status),
-                            },
-                          })
-                        }
-                        className="w-full flex items-center gap-3 text-left cursor-pointer"
-                      >
-                        <img
-                          src={`/images/characters/${idx + 1}.jpg`}
-                          alt={s.name}
-                          className={`w-10 h-10 object-cover border border-[#c49e58]/30 shrink-0 ${
-                            status === "discarded" ? "grayscale" : ""
-                          }`}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p
-                            className={`font-serif text-base leading-tight ${
-                              status === "discarded"
-                                ? "line-through text-[#8a7f6d]"
-                                : status === "suspect"
-                                ? "text-[#c49e58] font-semibold"
-                                : "text-[#efe6d5]"
-                            }`}
-                          >
-                            {s.name}
-                          </p>
-                          <p className="text-[11px] text-[#6f6658]">
-                            {s.motives}
-                          </p>
-                        </div>
-                        <span
-                          className={`font-mono text-sm w-7 text-center shrink-0 ${
-                            status === "suspect"
-                              ? "text-[#c49e58]"
-                              : status === "discarded"
-                              ? "text-[#8f2430]"
-                              : "text-[#474036]"
-                          }`}
-                        >
-                          {status === "discarded"
-                            ? "✕"
-                            : status === "suspect"
-                            ? "★"
-                            : "—"}
-                        </span>
-                      </button>
-
-                      <input
-                        type="text"
-                        placeholder="Anotación..."
-                        value={note}
-                        onChange={(e) =>
-                          scheduleNotebookSave({
-                            ...notebook,
-                            suspectNotes: {
-                              ...(notebook.suspectNotes || {}),
-                              [s.name]: e.target.value,
-                            },
-                          })
-                        }
-                        className="mt-2 ml-13 w-[calc(100%-3.25rem)] bg-transparent border-b border-[#2c261e] py-1 text-xs text-[#d4c9b6] placeholder:text-[#4b4439] focus:outline-none focus:border-[#c49e58]/50"
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 2. Armas */}
-            <section className="space-y-2 pt-2 border-t hairline">
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
-                II. Posibles Armas
-              </h3>
-              <div className="divide-y hairline">
-                {WEAPONS.map((w) => {
-                  const status = notebook.weapons?.[w.name] || "none";
-                  return (
-                    <button
-                      key={w.name}
-                      type="button"
-                      onClick={() =>
-                        scheduleNotebookSave({
-                          ...notebook,
-                          weapons: {
-                            ...(notebook.weapons || {}),
-                            [w.name]: cycleStatus(status),
-                          },
-                        })
-                      }
-                      className={`w-full flex items-center justify-between gap-2 py-2.5 text-left transition cursor-pointer ${
-                        status === "discarded" ? "opacity-45" : ""
-                      }`}
-                    >
-                      <div>
-                        <p
-                          className={`text-sm ${
-                            status === "discarded"
-                              ? "line-through text-[#8a7f6d]"
-                              : status === "suspect"
-                              ? "text-[#c49e58] font-medium"
-                              : "text-[#efe6d5]"
-                          }`}
-                        >
-                          {w.name}
-                        </p>
-                        <p className="font-mono text-[10px] text-[#6f6658]">
-                          {w.type}
-                        </p>
-                      </div>
-                      <span className="font-mono text-sm w-7 text-center text-[#c49e58]">
-                        {status === "discarded"
-                          ? "✕"
-                          : status === "suspect"
-                          ? "★"
-                          : "—"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 3. Sitios */}
-            <section className="space-y-2 pt-2 border-t hairline">
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
-                III. Posibles Sitios
-              </h3>
-              <div className="grid grid-cols-2 gap-x-4 divide-y hairline">
-                {SITES.map((site) => {
-                  const status = notebook.sites?.[site] || "none";
-                  return (
-                    <button
-                      key={site}
-                      type="button"
-                      onClick={() =>
-                        scheduleNotebookSave({
-                          ...notebook,
-                          sites: {
-                            ...(notebook.sites || {}),
-                            [site]: cycleStatus(status),
-                          },
-                        })
-                      }
-                      className={`flex items-center justify-between py-2.5 text-left cursor-pointer ${
-                        status === "discarded" ? "opacity-45" : ""
-                      }`}
-                    >
-                      <span
-                        className={`text-sm ${
-                          status === "discarded"
-                            ? "line-through text-[#8a7f6d]"
-                            : status === "suspect"
-                            ? "text-[#c49e58] font-medium"
-                            : "text-[#efe6d5]"
-                        }`}
-                      >
-                        {site}
-                      </span>
-                      <span className="font-mono text-xs text-[#c49e58]">
-                        {status === "discarded"
-                          ? "✕"
-                          : status === "suspect"
-                          ? "★"
-                          : "—"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 4. Móviles */}
-            <section className="space-y-2 pt-2 border-t hairline">
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
-                IV. Posibles Móviles
-              </h3>
-              <div className="divide-y hairline">
-                {MOTIVES.map((motive) => {
-                  const status = notebook.motives?.[motive] || "none";
-                  return (
-                    <button
-                      key={motive}
-                      type="button"
-                      onClick={() =>
-                        scheduleNotebookSave({
-                          ...notebook,
-                          motives: {
-                            ...(notebook.motives || {}),
-                            [motive]: cycleStatus(status),
-                          },
-                        })
-                      }
-                      className={`w-full flex items-center justify-between py-2.5 text-left cursor-pointer ${
-                        status === "discarded" ? "opacity-45" : ""
-                      }`}
-                    >
-                      <span
-                        className={`text-sm ${
-                          status === "discarded"
-                            ? "line-through text-[#8a7f6d]"
-                            : status === "suspect"
-                            ? "text-[#c49e58] font-medium"
-                            : "text-[#efe6d5]"
-                        }`}
-                      >
-                        {motive}
-                      </span>
-                      <span className="font-mono text-xs text-[#c49e58]">
-                        {status === "discarded"
-                          ? "✕"
-                          : status === "suspect"
-                          ? "★"
-                          : "—"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 5. Notas libres */}
-            <section className="space-y-2 pt-2 border-t hairline">
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
-                V. Notas y Secretos Ajenos
-              </h3>
-              <textarea
-                rows={4}
-                placeholder="Secretos descubiertos, contradicciones, sospechas..."
-                value={notebook.generalNotes || ""}
-                onChange={(e) =>
-                  scheduleNotebookSave({
-                    ...notebook,
-                    generalNotes: e.target.value,
-                  })
-                }
-                className="w-full bg-[#161412] border hairline p-3 text-sm text-[#efe6d5] placeholder:text-[#574f43] focus:outline-none focus:border-[#c49e58]/50"
-              />
-            </section>
-          </div>
+          <DeductionNotebook
+            notebook={notebook}
+            saveState={saveState}
+            onChange={scheduleNotebookSave}
+          />
         )}
 
         {/* ============================================================ */}

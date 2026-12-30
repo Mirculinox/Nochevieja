@@ -26,11 +26,18 @@ export interface NotebookSecretEntry {
   secret: string;
 }
 
+export interface RoomNotebookEntry {
+  status?: MarkStatus;
+  guests?: number[];
+  note?: string;
+}
+
 export interface NotebookData {
   suspects?: Record<string, MarkStatus>;
   suspectNotes?: Record<string, string>;
   weapons?: Record<string, MarkStatus>;
   sites?: Record<string, MarkStatus>;
+  rooms?: Record<string, RoomNotebookEntry>;
   motives?: Record<string, MarkStatus>;
   secrets?: NotebookSecretEntry[];
   generalNotes?: string;

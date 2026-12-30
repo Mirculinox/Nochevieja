@@ -98,7 +98,7 @@ export default function HomePage() {
                   type="text"
                   autoComplete="off"
                   autoCapitalize="characters"
-                  placeholder="AGUA-01"
+                  placeholder="XXXX-00"
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   className="w-full bg-transparent border-b border-[#c49e58]/45 py-3 text-center font-mono text-xl tracking-[0.25em] text-[#efe6d5] placeholder:text-[#474036] focus:outline-none focus:border-[#c49e58] transition"
