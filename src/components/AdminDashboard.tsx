@@ -407,6 +407,27 @@ export default function AdminDashboard() {
             >
               Masivas
             </button>
+
+            <button
+              disabled={busy}
+              onClick={() => {
+                const next = gameState.auto_fill_notebook === false;
+                runAction(
+                  { action: "toggle_auto_fill", enabled: next },
+                  next
+                    ? "Autocompletado de libretas ACTIVADO."
+                    : "Autocompletado de libretas DESACTIVADO."
+                );
+              }}
+              className={`px-3 py-2 text-xs font-mono uppercase tracking-wider border transition cursor-pointer ${
+                gameState.auto_fill_notebook !== false
+                  ? "border-[#c49e58]/60 text-[#c49e58]"
+                  : "border hairline text-[#6f6658]"
+              }`}
+            >
+              Auto-libreta:{" "}
+              {gameState.auto_fill_notebook !== false ? "ON" : "OFF"}
+            </button>
           </div>
 
           {showBulkActions && (

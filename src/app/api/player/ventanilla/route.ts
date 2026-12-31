@@ -183,15 +183,24 @@ export async function POST(req: NextRequest) {
       { onConflict: "player_id,clue_id" }
     );
 
-    const { notebook: updatedNotebook, changesCount } = applyCluesToNotebook(
-      player.notebook,
-      [chosen.id]
-    );
+    const { data: gs } = await supabase
+      .from("game_state")
+      .select("auto_fill_notebook")
+      .eq("id", 1)
+      .single();
+    const autoFillEnabled = gs?.auto_fill_notebook !== false;
+
+    const { notebook: updatedNotebook, changesCount } = autoFillEnabled
+      ? applyCluesToNotebook(player.notebook, [chosen.id])
+      : { notebook: player.notebook, changesCount: 0 };
     const nextCoins = player.coins - cost;
 
     await supabase
       .from("players")
-      .update({ coins: nextCoins, notebook: updatedNotebook })
+      .update({
+        coins: nextCoins,
+        ...(autoFillEnabled ? { notebook: updatedNotebook } : {}),
+      })
       .eq("id", player.id);
 
     const label =

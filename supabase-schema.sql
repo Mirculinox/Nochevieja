@@ -18,6 +18,7 @@ create table public.game_state (
   id int primary key default 1 check (id = 1),
   current_day int not null default 1 check (current_day in (1, 2)),
   voting_open boolean not null default false,
+  auto_fill_notebook boolean not null default true,
   last_announcement text,
   updated_at timestamptz not null default now()
 );

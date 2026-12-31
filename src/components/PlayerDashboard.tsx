@@ -1063,7 +1063,11 @@ export default function PlayerDashboard({ code }: { code: string }) {
             notebook={notebook}
             saveState={saveState}
             onChange={scheduleNotebookSave}
-            onSyncFromClues={handleSyncNotebookFromClues}
+            onSyncFromClues={
+              gameState.auto_fill_notebook !== false
+                ? handleSyncNotebookFromClues
+                : undefined
+            }
           />
         )}
 

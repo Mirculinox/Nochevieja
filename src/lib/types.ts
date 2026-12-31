@@ -2,6 +2,7 @@ export interface GameState {
   id: number;
   current_day: 1 | 2;
   voting_open: boolean;
+  auto_fill_notebook?: boolean;
   last_announcement: string | null;
   updated_at: string;
 }

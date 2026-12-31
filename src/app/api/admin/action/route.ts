@@ -18,6 +18,15 @@ export async function POST(req: NextRequest) {
     const action = String(body?.action || "");
     const supabase = getSupabaseAdmin();
 
+    const isAutoFillOn = async () => {
+      const { data: gs } = await supabase
+        .from("game_state")
+        .select("auto_fill_notebook")
+        .eq("id", 1)
+        .single();
+      return gs?.auto_fill_notebook !== false;
+    };
+
     switch (action) {
       case "adjust_coins": {
         const playerId = Number(body.playerId);
@@ -122,14 +131,14 @@ export async function POST(req: NextRequest) {
             .eq("id", clueId);
         }
 
-        const { notebook: nbAfterGrant } = applyCluesToNotebook(
-          player.notebook,
-          [clueId]
-        );
+        const autoFill = await isAutoFillOn();
+        const { notebook: nbAfterGrant } = autoFill
+          ? applyCluesToNotebook(player.notebook, [clueId])
+          : { notebook: player.notebook };
         await supabase
           .from("players")
           .update({
-            notebook: nbAfterGrant,
+            ...(autoFill ? { notebook: nbAfterGrant } : {}),
             ...(cost > 0 ? { coins: player.coins - cost } : {}),
           })
           .eq("id", playerId);
@@ -212,14 +221,14 @@ export async function POST(req: NextRequest) {
             .eq("id", chosen.id);
         }
 
-        const { notebook: nbAfterCat } = applyCluesToNotebook(
-          player.notebook,
-          [chosen.id]
-        );
+        const autoFill = await isAutoFillOn();
+        const { notebook: nbAfterCat } = autoFill
+          ? applyCluesToNotebook(player.notebook, [chosen.id])
+          : { notebook: player.notebook };
         await supabase
           .from("players")
           .update({
-            notebook: nbAfterCat,
+            ...(autoFill ? { notebook: nbAfterCat } : {}),
             ...(cost > 0 ? { coins: player.coins - cost } : {}),
           })
           .eq("id", playerId);
@@ -282,14 +291,14 @@ export async function POST(req: NextRequest) {
           { onConflict: "player_id,clue_id" }
         );
 
-        const { notebook: nbAfterVictim } = applyCluesToNotebook(
-          player.notebook,
-          [chosen.id]
-        );
+        const autoFill = await isAutoFillOn();
+        const { notebook: nbAfterVictim } = autoFill
+          ? applyCluesToNotebook(player.notebook, [chosen.id])
+          : { notebook: player.notebook };
         await supabase
           .from("players")
           .update({
-            notebook: nbAfterVictim,
+            ...(autoFill ? { notebook: nbAfterVictim } : {}),
             ...(cost > 0 ? { coins: player.coins - cost } : {}),
           })
           .eq("id", playerId);
@@ -449,6 +458,22 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
+      case "toggle_auto_fill": {
+        const enabled = Boolean(body.enabled);
+        await supabase
+          .from("game_state")
+          .update({
+            auto_fill_notebook: enabled,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", 1);
+        await logActivity(
+          `📝 Autocompletado de libretas: ${enabled ? "ACTIVADO" : "DESACTIVADO"}.`
+        );
+        await bumpGameState();
+        return NextResponse.json({ ok: true, enabled });
+      }
+
       case "announce": {
         const message = String(body.message || "").trim();
         await logActivity(`📢 Anuncio global: ${message || "(borrado)"}`);
@@ -575,10 +600,12 @@ export async function POST(req: NextRequest) {
             .eq("bought_by_player_id", victimId);
         }
 
-        // Actualizar ladrón (+1 secreto, -1 ficha opcional, auto-libreta y alerta)
-        const { notebook: updatedThiefNb } = stolenClueId
-          ? applyCluesToNotebook(thief.notebook, [stolenClueId])
-          : { notebook: thief.notebook };
+        // Actualizar ladrón (+1 secreto, -1 ficha opcional, auto-libreta si activa y alerta)
+        const autoFill = await isAutoFillOn();
+        const { notebook: updatedThiefNb } =
+          stolenClueId && autoFill
+            ? applyCluesToNotebook(thief.notebook, [stolenClueId])
+            : { notebook: thief.notebook };
 
         await supabase
           .from("players")
