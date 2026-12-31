@@ -94,6 +94,9 @@ export async function GET(req: NextRequest) {
       gameState,
       player: {
         ...player,
+        accusation: player.accusation
+          ? { submitted_at: player.accusation.submitted_at }
+          : null,
         clues,
       },
       roster: roster || [],

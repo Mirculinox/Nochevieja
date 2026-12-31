@@ -16,32 +16,36 @@ export async function POST(req: NextRequest) {
 
     if (!code || !suspect || !weapon || !site || !motive) {
       return NextResponse.json(
-        { error: "Debes completar los 4 ejes de la acusación." },
+        { error: "Debes completar los 4 ejes de tu declaración." },
         { status: 400 }
       );
     }
 
     const supabase = getSupabaseAdmin();
-    const [{ data: gs }, { data: player }] = await Promise.all([
-      supabase.from("game_state").select("voting_open").eq("id", 1).single(),
-      supabase.from("players").select("*").ilike("code", code).maybeSingle(),
-    ]);
+    const { data: player } = await supabase
+      .from("players")
+      .select("*")
+      .ilike("code", code)
+      .maybeSingle();
 
-    if (!gs || !player) {
+    if (!player) {
       return NextResponse.json({ error: "No encontrado." }, { status: 404 });
-    }
-
-    if (!gs.voting_open) {
-      return NextResponse.json(
-        { error: "La votación final aún no está abierta por los árbitros." },
-        { status: 403 }
-      );
     }
 
     if (!player.is_alive) {
       return NextResponse.json(
-        { error: "Los jugadores eliminados no pueden votar." },
+        { error: "Los invitados eliminados no pueden presentar declaración." },
         { status: 403 }
+      );
+    }
+
+    if (player.accusation) {
+      return NextResponse.json(
+        {
+          error:
+            "Ya entregaste tu declaración definitiva. No se puede modificar.",
+        },
+        { status: 409 }
       );
     }
 
@@ -59,15 +63,15 @@ export async function POST(req: NextRequest) {
       .eq("id", player.id);
 
     await logActivity(
-      `🗳️ ${player.role_name}${
+      `⚖️ ${player.role_name}${
         player.player_real_name ? ` (${player.player_real_name})` : ""
-      } ha entregado su papeleta de acusación final.`
+      } ha sellado su Declaración Final.`
     );
     await bumpGameState();
 
-    return NextResponse.json({ ok: true, accusation });
+    return NextResponse.json({ ok: true, submitted_at: accusation.submitted_at });
   } catch (err) {
-    console.error("Accusation error:", err);
+    console.error("Declaration error:", err);
     return NextResponse.json({ error: "Error interno." }, { status: 500 });
   }
 }

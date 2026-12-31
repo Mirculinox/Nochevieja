@@ -18,101 +18,43 @@ interface DeductionEffect {
  *   pistas de humo y secretos) para que no delate qué pista es clave.
  */
 const CLUE_EFFECTS: Record<string, DeductionEffect> = {
-  // Pistas iniciales (I-01 a I-20)
+  // Pistas iniciales (I-01 a I-20 — las pares son secretos anónimos y NO delatan al dueño)
   "I-01": {
     discardWeapons: ["Botella de Vino Dulce de Cómpeta Reserva"],
   },
-  "I-02": {
-    suspectNotes: {
-      "Chef de Cocina Molecular con Espumas":
-        "Escondió táper de ensaladilla tras los sifones",
-    },
-  },
   "I-03": {
     discardMotives: ["Herencia y Título"],
-  },
-  "I-04": {
-    suspectNotes: {
-      "Heredero/a Arruinado/a":
-        "Intentó vender reloj «suizo» falso de mercadillo",
-    },
   },
   "I-05": {
     discardSites: ["Salón"],
     roomNotes: { Salón: "Marcas de arrastre desde la estancia contigua" },
   },
   "I-06": {
-    roomGuests: { "Terraza / Jardín": [3, 10] },
-    suspectNotes: {
-      "Astrólogo/a de la Alta Sociedad":
-        "En Terraza en petardos; usa app de horóscopos",
-    },
+    roomNotes: { "Terraza / Jardín": "Alguien leía predicciones en una app" },
   },
   "I-07": {
     discardMotives: ["Traición Sentimental"],
   },
-  "I-08": {
-    suspectNotes: {
-      "Notario/a de Causas Perdidas":
-        "Rompió citaciones de 14 multas en el Baño",
-    },
-  },
   "I-09": {
     discardWeapons: ["Sable de Caballería", "Abrecartas de Marfil y Oro"],
-  },
-  "I-10": {
-    suspectNotes: {
-      "Cerrajero/a de Cajas Fuertes Reales":
-        "Esguince fuerte en muñeca derecha; olía a jamón",
-    },
   },
   "I-11": {
     roomGuests: { Comedor: [4, 6] },
     discardSites: ["Comedor"],
     roomNotes: { Comedor: "Mantel intacto; solo Kala bajo la mesa" },
   },
-  "I-12": {
-    suspectNotes: {
-      "Cronista de Ecos de Sociedad":
-        "Libreta con entrevistas inventadas al 80 %",
-    },
-  },
   "I-13": {
     discardWeapons: ["Sable de Caballería"],
   },
-  "I-14": {
-    suspectNotes: {
-      "Catador/a de Aguas Minerales":
-        "Rellenó botella alpina de 80 € con agua del grifo",
-    },
-  },
   "I-15": {
     discardSites: ["Terraza / Jardín"],
-  },
-  "I-16": {
-    suspectNotes: {
-      "Tasador/a de Antigüedades Dudosas":
-        "Se guardó una cucharilla pensando que era plata (IKEA)",
-    },
   },
   "I-17": {
     roomGuests: { Cocina: [1, 9] },
     roomNotes: { Cocina: "Catador y Chef juntos durante los petardos" },
   },
-  "I-18": {
-    suspectNotes: {
-      "Embalsamador/a de Mascotas Aristocráticas":
-        "Rellenó un caniche con espuma barata y ojo de botón",
-    },
-  },
   "I-19": {
     discardMotives: ["Deuda de Juego"],
-  },
-  "I-20": {
-    suspectNotes: {
-      "Arquitecto/a de Castillos Hinchables de Lujo":
-        "Demandado por un castillo hinchable volador en Marbella",
-    },
   },
 
   // Ventanilla — Arma

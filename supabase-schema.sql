@@ -221,25 +221,25 @@ insert into public.players (
 -- Las 20 pistas iniciales (I-01 a I-20)
 insert into public.clues (id, source, category, is_humo, text) values
 ('I-01', 'initial', 'Caso', false, 'La Botella de Vino Dulce de Cómpeta Reserva sigue precintada con su lacre original; nadie la ha abierto.'),
-('I-02', 'initial', 'Secreto', false, 'Viste al/a la Chef escondiendo un táper de ensaladilla rusa de supermercado detrás de los sifones de espuma.'),
+('I-02', 'initial', 'Secreto', false, 'Alguien escondió a toda prisa un táper de ensaladilla rusa de supermercado detrás de los sifones de la Cocina.'),
 ('I-03', 'initial', 'Caso', false, 'El testamento definitivo ya estaba firmado desde hace meses; la muerte del anfitrión no cambia la herencia.'),
-('I-04', 'initial', 'Secreto', false, 'El/La Heredero/a intentó venderte en el pasillo su reloj «suizo», pero al mirarlo de cerca viste que es una réplica barata de mercadillo.'),
+('I-04', 'initial', 'Secreto', false, 'Uno de los invitados intentó vender en el pasillo un reloj «suizo» que al mirarlo de cerca era una réplica barata de mercadillo.'),
 ('I-05', 'initial', 'Caso', false, 'El cadáver apareció en el Salón, pero hay marcas de arrastre en la alfombra que vienen de la estancia contigua.'),
-('I-06', 'initial', 'Secreto', false, 'Mientras estabas en la Terraza/Jardín con el/la Astrólogo/a durante los petardos, viste que leía sus «predicciones» de una app gratuita de horóscopos y confundió la Osa Mayor con una farola.'),
+('I-06', 'initial', 'Secreto', false, 'En la Terraza/Jardín durante los petardos, alguien leía sus «predicciones» de una app gratuita de horóscopos y confundió la Osa Mayor con una farola.'),
 ('I-07', 'initial', 'Caso', false, 'La víctima no tenía ningún lío amoroso con nadie de la casa; sus cartas privadas son puro aburrimiento.'),
-('I-08', 'initial', 'Secreto', false, 'Pillaste al/a la Notario/a rompiendo citaciones de 14 multas de aparcamiento impagadas en el Baño.'),
+('I-08', 'initial', 'Secreto', false, 'Alguien estuvo rompiendo en el Baño citaciones de 14 multas de aparcamiento impagadas en Málaga.'),
 ('I-09', 'initial', 'Caso', false, 'A simple vista, el cadáver no tiene cortes ni heridas punzantes de arma blanca.'),
-('I-10', 'initial', 'Secreto', false, 'El/La Cerrajero/a lleva una venda bajo la manga por un esguince fuerte en la muñeca derecha y olía a jamón tras merodear la despensa cerrada.'),
+('I-10', 'initial', 'Secreto', false, 'Uno de los invitados lleva una venda bajo la manga por un esguince en la muñeca derecha y olía a jamón tras merodear la despensa cerrada.'),
 ('I-11', 'initial', 'Caso', false, 'Estuviste en el Comedor con el/la Cronista durante toda la franja de los petardos; el mantel y las sillas están intactos y allí solo estaba Kala temblando debajo de la mesa.'),
-('I-12', 'initial', 'Secreto', false, 'Al hojear la libreta olvidada del/de la Cronista, viste entrevistas inventadas al 80 % y papeles sacados de la basura del anfitrión.'),
+('I-12', 'initial', 'Secreto', false, 'En una libreta olvidada viste anotaciones de entrevistas inventadas al 80 % y papeles sacados de la basura del anfitrión.'),
 ('I-13', 'initial', 'Caso', false, 'El Sable de Caballería del Salón está atornillado a la pared con remaches oxidados; no se puede descolgar.'),
-('I-14', 'initial', 'Secreto', false, 'Pillaste al/a la Catador/a rellenando una botella de agua mineral alpina de 80 € con agua del grifo de la casa rural.'),
+('I-14', 'initial', 'Secreto', false, 'Pillaste a alguien rellenando a escondidas una botella de agua mineral alpina de 80 € con agua del grifo de la casa rural.'),
 ('I-15', 'initial', 'Caso', false, 'Los zapatos de la víctima están impecables, sin tierra, barro ni hojas de vid de la Terraza/Jardín.'),
-('I-16', 'initial', 'Secreto', false, 'Viste al/a la Tasador/a guardarse a escondidas una cucharilla del servicio creyendo que era plata del XVIII, pero en el mango pone «IKEA».'),
+('I-16', 'initial', 'Secreto', false, 'Alguien se guardó a escondidas una cucharilla del servicio creyendo que era plata del siglo XVIII, pero en el mango pone «IKEA».'),
 ('I-17', 'initial', 'Caso', false, 'No saliste de la Cocina en toda la franja de los petardos; estuviste discutiendo con el/la Catador/a sobre el pH del agua.'),
-('I-18', 'initial', 'Secreto', false, 'El/La Embalsamador/a te confesó tras dos copas que rellenó el caniche premiado de una condesa con espuma de sofá barato y un ojo de botón.'),
+('I-18', 'initial', 'Secreto', false, 'Escuchaste a alguien confesar tras dos copas que una vez rellenó un caniche premiado con espuma de sofá barato y un ojo de botón.'),
 ('I-19', 'initial', 'Caso', false, 'En el brindis previo a las uvas, la víctima perdonó en broma todas las deudas de póker para humillar a sus amigos.'),
-('I-20', 'initial', 'Secreto', false, 'Oíste al/a la Arquitecto/a quejarse por teléfono de una demanda porque su último castillo hinchable salió volando en la boda de un marqués en Marbella.');
+('I-20', 'initial', 'Secreto', false, 'Oíste a un invitado quejarse por teléfono de una demanda porque su último proyecto hinchable salió volando en la boda de un marqués en Marbella.');
 
 -- Las 30 pistas de ventanilla (P-01 a P-30) repartidas en 4 categorías
 insert into public.clues (id, source, category, is_humo, text) values

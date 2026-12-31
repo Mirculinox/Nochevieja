@@ -58,6 +58,8 @@ export default function AdminDashboard() {
   >("all");
   const [clueCategoryFilter, setClueCategoryFilter] = useState<string>("Todas");
   const [showSecretsGuide, setShowSecretsGuide] = useState(false);
+  const [secretThiefId, setSecretThiefId] = useState<number>(1);
+  const [secretDeductCoin, setSecretDeductCoin] = useState(true);
 
   const [nameDrafts, setNameDrafts] = useState<Record<number, string>>({});
 
@@ -220,6 +222,7 @@ export default function AdminDashboard() {
     }
   }
 
+  // Ordenadas estrictamente por ORDEN DE LLEGADA (submitted_at ascendente)
   const scoredAccusations = players
     .filter((p) => p.accusation)
     .map((p) => {
@@ -232,15 +235,17 @@ export default function AdminDashboard() {
       const ownedCount = (p.clues || []).filter(
         (c) => c.access_type === "owned"
       ).length;
-      return { player: p, acc, hits, ownedCount };
+      const submittedTime = acc.submitted_at
+        ? new Date(acc.submitted_at).getTime()
+        : Number.MAX_SAFE_INTEGER;
+      return { player: p, acc, hits, ownedCount, submittedTime };
     })
-    .sort((a, b) => {
-      if (b.hits !== a.hits) return b.hits - a.hits;
-      if (b.player.validated_secrets !== a.player.validated_secrets)
-        return b.player.validated_secrets - a.player.validated_secrets;
-      if (b.ownedCount !== a.ownedCount) return b.ownedCount - a.ownedCount;
-      return b.player.coins - a.player.coins;
-    });
+    .sort((a, b) => a.submittedTime - b.submittedTime);
+
+  const firstWinnerId =
+    scoredAccusations.find(
+      (e) => e.hits === 4 && e.player.is_alive && !e.player.is_killer
+    )?.player.id ?? null;
 
   return (
     <div className="min-h-screen bg-[#100f0d] text-[#efe6d5] pb-24">
@@ -324,7 +329,7 @@ export default function AdminDashboard() {
               {scoredAccusations.length}/{aliveCount}
             </p>
             <p className="font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d]">
-              Votos
+              Declarac.
             </p>
           </div>
         </section>
@@ -369,25 +374,6 @@ export default function AdminDashboard() {
                 Día 1
               </button>
             )}
-
-            <button
-              disabled={busy}
-              onClick={() =>
-                runAction(
-                  { action: "toggle_voting", votingOpen: !gameState.voting_open },
-                  gameState.voting_open
-                    ? "Votación cerrada."
-                    : "Votación final abierta en todos los móviles."
-                )
-              }
-              className={`px-3 py-2 text-xs font-mono uppercase tracking-wider border transition cursor-pointer ${
-                gameState.voting_open
-                  ? "bg-[#7c1d26] border-[#8f2430] text-[#efe6d5]"
-                  : "border-[#8f2430]/60 text-[#e07a84]"
-              }`}
-            >
-              {gameState.voting_open ? "Urna Abierta" : "Abrir Urna"}
-            </button>
 
             <button
               onClick={() => setShowSolution((v) => !v)}
@@ -576,16 +562,95 @@ export default function AdminDashboard() {
               </button>
 
               {showSecretsGuide && (
-                <div className="divide-y hairline border-t hairline pt-1">
-                  {players.map((p) => (
-                    <div key={p.id} className="py-2 text-xs">
-                      <span className="font-serif font-semibold text-[#efe6d5]">
-                        {p.role_name}
-                        {p.player_real_name ? ` (${p.player_real_name})` : ""}:{" "}
-                      </span>
-                      <span className="text-[#bfb39e]">{p.secret}</span>
-                    </div>
-                  ))}
+                <div className="space-y-3 border-t hairline pt-3">
+                  {/* Selector del ladrón para robar pista en 1 toque */}
+                  <div className="bg-[#100f0d] border hairline p-3 space-y-2">
+                    <label className="block font-mono text-[9px] uppercase tracking-[0.2em] text-[#c49e58]">
+                      ¿Quién ha venido a destapar un secreto? (Ladrón)
+                    </label>
+                    <select
+                      value={secretThiefId}
+                      onChange={(e) => setSecretThiefId(Number(e.target.value))}
+                      className="w-full bg-[#161412] border hairline px-2.5 py-2 text-xs text-[#efe6d5]"
+                    >
+                      {players.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.player_real_name || p.role_name} ({p.coins} fichas)
+                        </option>
+                      ))}
+                    </select>
+                    <label className="flex items-center gap-2 text-[11px] text-[#a69a86] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={secretDeductCoin}
+                        onChange={(e) => setSecretDeductCoin(e.target.checked)}
+                        className="accent-[#c49e58] w-3.5 h-3.5"
+                      />
+                      Cobrar 1 ficha al ladrón automáticamente
+                    </label>
+                  </div>
+
+                  <div className="divide-y hairline">
+                    {players.map((p) => {
+                      const ownedCount = (p.clues || []).filter(
+                        (c) => c.access_type === "owned"
+                      ).length;
+                      return (
+                        <div
+                          key={p.id}
+                          className="py-2.5 flex items-start justify-between gap-3 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-serif font-semibold text-[#efe6d5]">
+                              {p.role_name}
+                              {p.player_real_name
+                                ? ` (${p.player_real_name})`
+                                : ""}
+                              :{" "}
+                            </span>
+                            <span className="text-[#bfb39e]">{p.secret}</span>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={busy || secretThiefId === p.id}
+                            onClick={async () => {
+                              const thief = players.find(
+                                (x) => x.id === secretThiefId
+                              );
+                              if (
+                                confirm(
+                                  `¿Confirmar que ${
+                                    thief?.player_real_name || thief?.role_name
+                                  } destapó el secreto de ${
+                                    p.role_name
+                                  }? Se le transferirá 1 pista en mano automáticamente.`
+                                )
+                              ) {
+                                const res = await runAction({
+                                  action: "claim_secret",
+                                  thiefPlayerId: secretThiefId,
+                                  victimPlayerId: p.id,
+                                  deductCoin: secretDeductCoin,
+                                });
+                                if (res?.ok) {
+                                  showToast(
+                                    "ok",
+                                    res.stolenClueId
+                                      ? `Secreto validado: pista ${res.stolenClueId} robada y transferida.`
+                                      : "Secreto validado (+1 punto, sin pistas en mano que robar)."
+                                  );
+                                }
+                              }
+                            }}
+                            className="shrink-0 px-2.5 py-1.5 border border-[#c49e58]/50 font-mono text-[9px] uppercase tracking-wider text-[#c49e58] disabled:opacity-30 cursor-pointer"
+                          >
+                            Robar ({ownedCount})
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </section>
@@ -1512,26 +1577,27 @@ export default function AdminDashboard() {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 3: URNA Y RANKING */}
+        {/* TAB 3: DECLARACIONES (POR ORDEN DE LLEGADA) */}
         {/* ============================================================ */}
         {activeTab === "votacion" && (
           <section className="space-y-4">
-            <h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
-              Papeletas Recibidas ({scoredAccusations.length})
-            </h2>
+            <div>
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Declaraciones por Orden de Llegada ({scoredAccusations.length})
+              </h2>
+              <p className="text-xs text-[#a69a86] mt-1">
+                Gana el primer inocente vivo en acertar los 4 ejes exactos.
+              </p>
+            </div>
 
             {scoredAccusations.length === 0 ? (
               <p className="py-10 text-center font-serif italic text-base text-[#6f6658]">
-                Todavía no ha entregado nadie su acusación final.
+                Todavía no ha enviado nadie su declaración final.
               </p>
             ) : (
               <div className="divide-y hairline">
                 {scoredAccusations.map((entry, idx) => {
-                  const isWinner =
-                    entry.hits === 4 &&
-                    entry.player.is_alive &&
-                    !entry.player.is_killer &&
-                    idx === 0;
+                  const isWinner = entry.player.id === firstWinnerId;
 
                   return (
                     <div
@@ -1542,8 +1608,22 @@ export default function AdminDashboard() {
                     >
                       <div className="flex items-baseline justify-between gap-2">
                         <div>
+                          <p className="font-mono text-[10px] text-[#c49e58]">
+                            #{idx + 1} ·{" "}
+                            {entry.acc.submitted_at
+                              ? new Date(
+                                  entry.acc.submitted_at
+                                ).toLocaleString("es-ES", {
+                                  day: "2-digit",
+                                  month: "2-digit",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  second: "2-digit",
+                                })
+                              : ""}
+                            {isWinner ? " · GANADOR/A" : ""}
+                          </p>
                           <p className="font-serif text-lg font-semibold text-[#efe6d5]">
-                            {isWinner ? "Ganador/a · " : ""}
                             {entry.player.role_name}
                             {entry.player.player_real_name
                               ? ` (${entry.player.player_real_name})`
@@ -1679,7 +1759,7 @@ export default function AdminDashboard() {
               { id: "ventanilla", label: "Ventanilla", icon: ScrollText },
               {
                 id: "votacion",
-                label: `Urna (${scoredAccusations.length})`,
+                label: `Declar. (${scoredAccusations.length})`,
                 icon: Gavel,
               },
               { id: "registro", label: "Registro", icon: History },

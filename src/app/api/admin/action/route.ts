@@ -496,6 +496,122 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
+      case "claim_secret": {
+        const thiefId = Number(body.thiefPlayerId);
+        const victimId = Number(body.victimPlayerId);
+        const deductCoin = Boolean(body.deductCoin);
+
+        if (!thiefId || !victimId || thiefId === victimId) {
+          return NextResponse.json(
+            { error: "Elige un ladrón y una víctima distintos." },
+            { status: 400 }
+          );
+        }
+
+        const [{ data: thief }, { data: victim }] = await Promise.all([
+          supabase.from("players").select("*").eq("id", thiefId).single(),
+          supabase.from("players").select("*").eq("id", victimId).single(),
+        ]);
+
+        if (!thief || !victim) {
+          return NextResponse.json(
+            { error: "Jugador no encontrado." },
+            { status: 404 }
+          );
+        }
+
+        if (deductCoin && thief.coins < 1) {
+          return NextResponse.json(
+            { error: `${thief.role_name} no tiene 1 ficha para reclamar el secreto.` },
+            { status: 400 }
+          );
+        }
+
+        const [{ data: victimOwned }, { data: thiefExisting }] =
+          await Promise.all([
+            supabase
+              .from("player_clues")
+              .select("clue_id")
+              .eq("player_id", victimId)
+              .eq("access_type", "owned"),
+            supabase
+              .from("player_clues")
+              .select("clue_id")
+              .eq("player_id", thiefId),
+          ]);
+
+        const thiefSet = new Set((thiefExisting || []).map((x) => x.clue_id));
+        const allVictimOwned = (victimOwned || []).map((x) => x.clue_id);
+        const stealable = allVictimOwned.filter((cid) => !thiefSet.has(cid));
+        const pool = stealable.length > 0 ? stealable : allVictimOwned;
+
+        let stolenClueId: string | null = null;
+        if (pool.length > 0) {
+          stolenClueId = pool[Math.floor(Math.random() * pool.length)];
+
+          // 1. Quitar de la víctima
+          await supabase
+            .from("player_clues")
+            .delete()
+            .eq("player_id", victimId)
+            .eq("clue_id", stolenClueId);
+
+          // 2. Pasar al ladrón (En mano)
+          await supabase.from("player_clues").upsert(
+            {
+              player_id: thiefId,
+              clue_id: stolenClueId,
+              access_type: "owned",
+              granted_at: new Date().toISOString(),
+            },
+            { onConflict: "player_id,clue_id" }
+          );
+
+          // 3. Si era una pista comprada, transferir propiedad
+          await supabase
+            .from("clues")
+            .update({ bought_by_player_id: thiefId })
+            .eq("id", stolenClueId)
+            .eq("bought_by_player_id", victimId);
+        }
+
+        // Actualizar ladrón (+1 secreto, -1 ficha opcional, auto-libreta y alerta)
+        const { notebook: updatedThiefNb } = stolenClueId
+          ? applyCluesToNotebook(thief.notebook, [stolenClueId])
+          : { notebook: thief.notebook };
+
+        await supabase
+          .from("players")
+          .update({
+            validated_secrets: thief.validated_secrets + 1,
+            coins: deductCoin ? thief.coins - 1 : thief.coins,
+            notebook: updatedThiefNb,
+            personal_alert: stolenClueId
+              ? `¡Secreto validado! Le has robado la pista ${stolenClueId} a ${victim.role_name}.`
+              : `¡Secreto validado! (+1 punto, aunque ${victim.role_name} no tenía pistas en mano para robar).`,
+          })
+          .eq("id", thiefId);
+
+        // Avisar a la víctima
+        await supabase
+          .from("players")
+          .update({
+            personal_alert: stolenClueId
+              ? `¡Han destapado tu secreto personal! Has perdido la pista ${stolenClueId}.`
+              : `¡Han destapado tu secreto personal!`,
+          })
+          .eq("id", victimId);
+
+        await logActivity(
+          `🕵️ ${thief.role_name} destapó el secreto de ${victim.role_name}${
+            stolenClueId ? ` y le robó la pista ${stolenClueId}` : ""
+          }${deductCoin ? " [-1 ficha]" : ""}.`
+        );
+        await bumpGameState();
+
+        return NextResponse.json({ ok: true, stolenClueId });
+      }
+
       case "bulk_coins": {
         const delta = body.delta !== undefined ? Number(body.delta) : null;
         const setExact =

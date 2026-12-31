@@ -314,7 +314,15 @@ export default function PlayerDashboard({ code }: { code: string }) {
     e.preventDefault();
     setAccFeedback("");
     if (!accSuspect || !accWeapon || !accSite || !accMotive) {
-      setAccFeedback("Selecciona los 4 ejes antes de lacrar la papeleta.");
+      setAccFeedback("Selecciona los 4 ejes antes de sellar tu declaración.");
+      return;
+    }
+
+    if (
+      !confirm(
+        "Tu Declaración Final es definitiva, secreta y solo se puede enviar UNA vez. Gana el primero que acierte los 4 ejes. ¿Quieres enviarla ahora?"
+      )
+    ) {
       return;
     }
 
@@ -333,13 +341,17 @@ export default function PlayerDashboard({ code }: { code: string }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setAccFeedback(data.error || "No se pudo entregar la papeleta.");
+        setAccFeedback(data.error || "No se pudo enviar tu declaración.");
       } else {
-        setAccFeedback("Papeleta lacrada y entregada a los árbitros.");
+        setAccSuspect("");
+        setAccWeapon("");
+        setAccSite("");
+        setAccMotive("");
+        setAccFeedback("");
         await fetchPlayerState(true);
       }
     } catch {
-      setAccFeedback("Error de conexión al entregar tu acusación.");
+      setAccFeedback("Error de conexión al enviar tu declaración.");
     } finally {
       setAccSubmitting(false);
     }
@@ -1044,18 +1056,18 @@ export default function PlayerDashboard({ code }: { code: string }) {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 5: ACUSACIÓN FINAL */}
+        {/* TAB 5: DECLARACIÓN FINAL (SIEMPRE ABIERTA, 1 ENVÍO DEFINITIVO) */}
         {/* ============================================================ */}
         {activeTab === "acusar" && (
           <div className="space-y-6 pb-4">
-            {/* Desempate */}
+            {/* Resumen personal */}
             <section className="grid grid-cols-3 border-y hairline py-4 text-center">
               <div>
                 <p className="font-mono text-xl text-[#c49e58]">
                   {player.validated_secrets}
                 </p>
                 <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#8a7f6d] mt-1">
-                  1º Secretos
+                  Secretos
                 </p>
               </div>
               <div className="border-x hairline">
@@ -1063,7 +1075,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
                   {ownedClues.length}
                 </p>
                 <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#8a7f6d] mt-1">
-                  2º En mano
+                  En mano
                 </p>
               </div>
               <div>
@@ -1071,7 +1083,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
                   {player.coins}
                 </p>
                 <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#8a7f6d] mt-1">
-                  3º Fichas
+                  Fichas
                 </p>
               </div>
             </section>
@@ -1082,36 +1094,51 @@ export default function PlayerDashboard({ code }: { code: string }) {
                   Resolución del Caso
                 </p>
                 <h2 className="font-serif text-2xl font-semibold text-[#efe6d5] mt-0.5">
-                  Papeleta de Acusación
+                  Declaración Final
                 </h2>
-                <p className="text-xs text-[#a69a86] mt-1">
-                  Solo optan a la victoria los inocentes vivos que acierten los
-                  cuatro ejes exactos.
+                <p className="text-xs text-[#a69a86] mt-1 leading-relaxed">
+                  Puedes enviarla en cualquier momento. Se guardan por{" "}
+                  <strong className="text-[#efe6d5]">orden de llegada</strong> y
+                  gana el <strong>primer inocente vivo</strong> que acierte los
+                  4 ejes exactos. Solo tienes un intento.
                 </p>
               </div>
 
-              {!player.is_alive ? (
-                <p className="text-xs text-[#e07a84] border-l-2 border-[#8f2430] pl-3 py-1">
-                  Los invitados eliminados no pueden emitir acusación final.
-                </p>
-              ) : !gameState.voting_open ? (
-                <div className="border hairline bg-[#161412] p-5 text-center space-y-1.5">
-                  <p className="font-serif text-lg text-[#efe6d5]">
-                    Urna todavía cerrada
+              {player.accusation ? (
+                <div className="border border-[#c49e58]/50 bg-[#161412] p-6 text-center space-y-2">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                    Sobre Lacrado
                   </p>
-                  <p className="text-xs text-[#8a7f6d]">
-                    Los árbitros abrirán la votación la última noche.
+                  <p className="font-serif text-2xl text-[#efe6d5]">
+                    Declaración enviada
                   </p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmitAccusation} className="space-y-4">
-                  {player.accusation && (
-                    <p className="text-xs text-[#c49e58] border-l-2 border-[#c49e58] pl-3 py-1">
-                      Ya entregaste tu papeleta. Puedes modificarla mientras la
-                      urna siga abierta.
+                  <p className="text-xs text-[#a69a86] leading-relaxed">
+                    Tu declaración ha quedado sellada y oculta para que nadie
+                    pueda verla. Se desvelará junto a las demás en el gran
+                    final.
+                  </p>
+                  {player.accusation.submitted_at && (
+                    <p className="font-mono text-[10px] text-[#6f6658] pt-2">
+                      Registrada:{" "}
+                      {new Date(player.accusation.submitted_at).toLocaleString(
+                        "es-ES",
+                        {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          second: "2-digit",
+                        }
+                      )}
                     </p>
                   )}
-
+                </div>
+              ) : !player.is_alive ? (
+                <p className="text-xs text-[#e07a84] border-l-2 border-[#8f2430] pl-3 py-1">
+                  Los invitados eliminados no pueden presentar declaración final.
+                </p>
+              ) : (
+                <form onSubmit={handleSubmitAccusation} className="space-y-4">
                   {[
                     {
                       label: "I. Asesino/a",
@@ -1161,7 +1188,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
                   ))}
 
                   {accFeedback && (
-                    <p className="text-xs text-[#efe6d5] border-l-2 border-[#c49e58] pl-3 py-1">
+                    <p className="text-xs text-[#e07a84] border-l-2 border-[#8f2430] pl-3 py-1">
                       {accFeedback}
                     </p>
                   )}
@@ -1172,8 +1199,8 @@ export default function PlayerDashboard({ code }: { code: string }) {
                     className="w-full py-3.5 bg-[#c49e58] hover:bg-[#d3ae68] text-[#100f0d] font-serif font-semibold text-base tracking-wide transition disabled:opacity-50 cursor-pointer"
                   >
                     {accSubmitting
-                      ? "Lacrando papeleta..."
-                      : "Entregar Papeleta Final"}
+                      ? "Sellando declaración..."
+                      : "Enviar Declaración Definitiva"}
                   </button>
                 </form>
               )}
@@ -1191,7 +1218,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
               { id: "ficha", label: "Ficha", icon: User },
               { id: "pistas", label: "Pistas", icon: ScrollText },
               { id: "libreta", label: "Libreta", icon: BookOpen },
-              { id: "acusar", label: "Acusar", icon: Gavel },
+              { id: "acusar", label: "Declarar", icon: Gavel },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
