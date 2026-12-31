@@ -5,6 +5,7 @@ import {
   logActivity,
   verifyAdminCode,
 } from "@/lib/supabase-admin";
+import { applyCluesToNotebook } from "@/lib/clue-deductions";
 
 export async function POST(req: NextRequest) {
   try {
@@ -121,12 +122,17 @@ export async function POST(req: NextRequest) {
             .eq("id", clueId);
         }
 
-        if (cost > 0) {
-          await supabase
-            .from("players")
-            .update({ coins: player.coins - cost })
-            .eq("id", playerId);
-        }
+        const { notebook: nbAfterGrant } = applyCluesToNotebook(
+          player.notebook,
+          [clueId]
+        );
+        await supabase
+          .from("players")
+          .update({
+            notebook: nbAfterGrant,
+            ...(cost > 0 ? { coins: player.coins - cost } : {}),
+          })
+          .eq("id", playerId);
 
         const actionLabel =
           mode === "buy"
@@ -206,12 +212,17 @@ export async function POST(req: NextRequest) {
             .eq("id", chosen.id);
         }
 
-        if (cost > 0) {
-          await supabase
-            .from("players")
-            .update({ coins: player.coins - cost })
-            .eq("id", playerId);
-        }
+        const { notebook: nbAfterCat } = applyCluesToNotebook(
+          player.notebook,
+          [chosen.id]
+        );
+        await supabase
+          .from("players")
+          .update({
+            notebook: nbAfterCat,
+            ...(cost > 0 ? { coins: player.coins - cost } : {}),
+          })
+          .eq("id", playerId);
 
         await logActivity(
           `🎲 ${player.role_name} ${
@@ -271,12 +282,17 @@ export async function POST(req: NextRequest) {
           { onConflict: "player_id,clue_id" }
         );
 
-        if (cost > 0) {
-          await supabase
-            .from("players")
-            .update({ coins: player.coins - cost })
-            .eq("id", playerId);
-        }
+        const { notebook: nbAfterVictim } = applyCluesToNotebook(
+          player.notebook,
+          [chosen.id]
+        );
+        await supabase
+          .from("players")
+          .update({
+            notebook: nbAfterVictim,
+            ...(cost > 0 ? { coins: player.coins - cost } : {}),
+          })
+          .eq("id", playerId);
 
         await logActivity(
           `☠️ ${player.role_name} consultó el Expediente de Víctima → vio ${chosen.id}${
@@ -400,14 +416,14 @@ export async function POST(req: NextRequest) {
         if (resetCoins) {
           await supabase
             .from("players")
-            .update({ coins: 5 })
+            .update({ coins: 4 })
             .eq("is_alive", true);
         }
 
         const msg =
           day === 2
-            ? "🌅 Comienza el DÍA 2 en Cómpeta. Todos los invitados vivos reciben 5 fichas nuevas y recuperan su habilidad."
-            : "🌙 La partida vuelve al DÍA 1.";
+            ? "Comienza el DÍA 2 en Cómpeta. Todos los invitados vivos reciben 4 fichas nuevas y recuperan su habilidad."
+            : "La partida vuelve al DÍA 1.";
 
         await logActivity(msg);
         await bumpGameState(msg);
@@ -435,8 +451,101 @@ export async function POST(req: NextRequest) {
 
       case "announce": {
         const message = String(body.message || "").trim();
-        await logActivity(`📢 Anuncio: ${message || "(borrado)"}`);
+        await logActivity(`📢 Anuncio global: ${message || "(borrado)"}`);
         await bumpGameState(message || null);
+        return NextResponse.json({ ok: true });
+      }
+
+      case "send_alert": {
+        const target = body.targetPlayerId;
+        const message = String(body.message || "").trim();
+
+        if (!message) {
+          return NextResponse.json(
+            { error: "Escribe el mensaje de la alerta." },
+            { status: 400 }
+          );
+        }
+
+        if (target === "all" || !target) {
+          await logActivity(`📢 Alerta a TODOS: ${message}`);
+          await bumpGameState(message);
+          return NextResponse.json({ ok: true });
+        }
+
+        const playerId = Number(target);
+        const { data: player } = await supabase
+          .from("players")
+          .select("id, role_name")
+          .eq("id", playerId)
+          .single();
+
+        if (!player) {
+          return NextResponse.json(
+            { error: "Jugador no encontrado." },
+            { status: 404 }
+          );
+        }
+
+        await supabase
+          .from("players")
+          .update({ personal_alert: message })
+          .eq("id", playerId);
+        await logActivity(`📩 Alerta privada a ${player.role_name}: ${message}`);
+        await bumpGameState();
+        return NextResponse.json({ ok: true });
+      }
+
+      case "bulk_coins": {
+        const delta = body.delta !== undefined ? Number(body.delta) : null;
+        const setExact =
+          body.setExact !== undefined ? Number(body.setExact) : null;
+
+        const { data: alivePlayers } = await supabase
+          .from("players")
+          .select("id, coins")
+          .eq("is_alive", true);
+
+        if (setExact !== null && !Number.isNaN(setExact)) {
+          const val = Math.max(0, setExact);
+          await supabase
+            .from("players")
+            .update({ coins: val })
+            .eq("is_alive", true);
+          await logActivity(
+            `🪙 Acción masiva: todos los vivos fijados a ${val} fichas.`
+          );
+        } else if (delta !== null && !Number.isNaN(delta)) {
+          await Promise.all(
+            (alivePlayers || []).map((p) =>
+              supabase
+                .from("players")
+                .update({ coins: Math.max(0, p.coins + delta) })
+                .eq("id", p.id)
+            )
+          );
+          await logActivity(
+            `🪙 Acción masiva: ${
+              delta > 0 ? `+${delta}` : delta
+            } ficha(s) a todos los vivos.`
+          );
+        }
+
+        await bumpGameState();
+        return NextResponse.json({ ok: true });
+      }
+
+      case "bulk_reset_abilities": {
+        const day = Number(body.day) === 2 ? 2 : 1;
+        const field = day === 1 ? "ability_used_day1" : "ability_used_day2";
+        await supabase
+          .from("players")
+          .update({ [field]: false })
+          .eq("is_alive", true);
+        await logActivity(
+          `✨ Acción masiva: habilidades del Día ${day} restauradas a todos los vivos.`
+        );
+        await bumpGameState();
         return NextResponse.json({ ok: true });
       }
 
@@ -574,12 +683,13 @@ export async function POST(req: NextRequest) {
         await supabase
           .from("players")
           .update({
-            coins: 5,
+            coins: 4,
             ability_used_day1: false,
             ability_used_day2: false,
             is_alive: true,
             died_at: null,
             validated_secrets: 0,
+            personal_alert: null,
             notebook: {},
             accusation: null,
           })

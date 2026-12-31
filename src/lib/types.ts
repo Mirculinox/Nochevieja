@@ -70,6 +70,7 @@ export interface PlayerData {
   is_alive: boolean;
   died_at: string | null;
   validated_secrets: number;
+  personal_alert?: string | null;
   notebook: NotebookData;
   accusation: AccusationData | null;
   clues?: ClueItem[];

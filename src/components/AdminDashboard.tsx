@@ -45,6 +45,8 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<AdminTab>("jugadores");
   const [showSolution, setShowSolution] = useState(false);
   const [announcementText, setAnnouncementText] = useState("");
+  const [alertTarget, setAlertTarget] = useState<string>("all");
+  const [showBulkActions, setShowBulkActions] = useState(false);
   const [expandedPlayerId, setExpandedPlayerId] = useState<number | null>(null);
   const [expandedClueId, setExpandedClueId] = useState<string | null>(null);
 
@@ -291,12 +293,12 @@ export default function AdminDashboard() {
               onClick={() => {
                 if (
                   confirm(
-                    "¿Pasar al DÍA 2? Se recargarán 5 fichas a todos los invitados vivos y se enviará aviso."
+                    "¿Pasar al DÍA 2? Se recargarán 4 fichas a todos los invitados vivos y se enviará aviso."
                   )
                 ) {
                   runAction(
                     { action: "set_day", day: 2, resetCoins: true },
-                    "Día 2 activado y 5 fichas recargadas."
+                    "Día 2 activado y 4 fichas recargadas."
                   );
                 }
               }}
@@ -306,7 +308,7 @@ export default function AdminDashboard() {
                   : "border-[#c49e58]/40 text-[#c49e58]"
               }`}
             >
-              Día 2 (5 fichas)
+              Día 2 (4 fichas)
             </button>
 
             {gameState.current_day === 2 && (
@@ -354,7 +356,83 @@ export default function AdminDashboard() {
               )}
               Solución
             </button>
+
+            <button
+              onClick={() => setShowBulkActions((v) => !v)}
+              className={`px-3 py-2 text-xs font-mono uppercase tracking-wider border transition cursor-pointer ${
+                showBulkActions
+                  ? "border-[#c49e58] text-[#c49e58]"
+                  : "border hairline text-[#a69a86]"
+              }`}
+            >
+              Masivas
+            </button>
           </div>
+
+          {showBulkActions && (
+            <div className="bg-[#161412] border hairline p-3 space-y-2">
+              <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#c49e58]">
+                Acciones masivas (a todos los invitados vivos)
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    runAction(
+                      { action: "bulk_coins", delta: 1 },
+                      "+1 ficha añadida a todos los vivos."
+                    )
+                  }
+                  className="py-2 px-2.5 border hairline font-mono text-[10px] uppercase text-[#efe6d5] cursor-pointer"
+                >
+                  +1 ficha a todos
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    runAction(
+                      { action: "bulk_coins", delta: -1 },
+                      "-1 ficha restada a todos los vivos."
+                    )
+                  }
+                  className="py-2 px-2.5 border hairline font-mono text-[10px] uppercase text-[#a69a86] cursor-pointer"
+                >
+                  -1 ficha a todos
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    runAction(
+                      { action: "bulk_coins", setExact: 4 },
+                      "Todos los vivos fijados a 4 fichas."
+                    )
+                  }
+                  className="py-2 px-2.5 border hairline font-mono text-[10px] uppercase text-[#c49e58] cursor-pointer"
+                >
+                  Fijar 4 fichas a todos
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    runAction(
+                      {
+                        action: "bulk_reset_abilities",
+                        day: gameState.current_day,
+                      },
+                      `Habilidades del Día ${gameState.current_day} restauradas.`
+                    )
+                  }
+                  className="py-2 px-2.5 border hairline font-mono text-[10px] uppercase text-[#efe6d5] cursor-pointer"
+                >
+                  Restaurar habilidades
+                </button>
+              </div>
+            </div>
+          )}
 
           {showSolution && (
             <div className="bg-[#161412] border-l-2 border-[#8f2430] px-3.5 py-2.5 text-xs text-[#d9cebc] space-y-1">
@@ -376,28 +454,54 @@ export default function AdminDashboard() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (!announcementText.trim()) return;
               runAction(
-                { action: "announce", message: announcementText },
-                "Aviso enviado a todos los móviles."
+                {
+                  action: "send_alert",
+                  targetPlayerId:
+                    alertTarget === "all" ? "all" : Number(alertTarget),
+                  message: announcementText,
+                },
+                alertTarget === "all"
+                  ? "Alerta enviada a todos los móviles."
+                  : "Alerta privada enviada al invitado."
               );
               setAnnouncementText("");
             }}
-            className="flex gap-2"
+            className="space-y-2"
           >
-            <input
-              type="text"
-              placeholder="Enviar aviso a todos los móviles..."
-              value={announcementText}
-              onChange={(e) => setAnnouncementText(e.target.value)}
-              className="flex-1 bg-[#161412] border hairline px-3 py-2 text-xs text-[#efe6d5] placeholder:text-[#574f43] focus:outline-none focus:border-[#c49e58]"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="px-4 py-2 border border-[#c49e58]/50 text-[#c49e58] font-mono text-[11px] uppercase tracking-wider cursor-pointer"
-            >
-              Avisar
-            </button>
+            <div className="flex gap-2">
+              <select
+                value={alertTarget}
+                onChange={(e) => setAlertTarget(e.target.value)}
+                className="bg-[#161412] border hairline px-2.5 py-2 text-xs text-[#c49e58] max-w-[44%]"
+              >
+                <option value="all">A todos</option>
+                {players.map((p) => (
+                  <option key={p.id} value={String(p.id)}>
+                    Solo: {p.player_real_name || p.role_name.split(" ")[0]}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder={
+                  alertTarget === "all"
+                    ? "Alerta para todos los móviles..."
+                    : "Mensaje privado para este invitado..."
+                }
+                value={announcementText}
+                onChange={(e) => setAnnouncementText(e.target.value)}
+                className="flex-1 min-w-0 bg-[#161412] border hairline px-3 py-2 text-xs text-[#efe6d5] placeholder:text-[#574f43] focus:outline-none focus:border-[#c49e58]"
+              />
+              <button
+                type="submit"
+                disabled={busy || !announcementText.trim()}
+                className="px-3.5 py-2 border border-[#c49e58]/50 text-[#c49e58] font-mono text-[10px] uppercase tracking-wider disabled:opacity-40 cursor-pointer shrink-0"
+              >
+                Enviar
+              </button>
+            </div>
           </form>
         </section>
 

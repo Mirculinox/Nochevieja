@@ -8,6 +8,7 @@ interface DeductionNotebookProps {
   notebook: NotebookData;
   saveState: "idle" | "saving" | "saved";
   onChange: (next: NotebookData) => void;
+  onSyncFromClues?: () => void;
 }
 
 type SubSection = "mapa" | "sospechosos" | "armas" | "notas";
@@ -62,6 +63,7 @@ export default function DeductionNotebook({
   notebook,
   saveState,
   onChange,
+  onSyncFromClues,
 }: DeductionNotebookProps) {
   const [subTab, setSubTab] = useState<SubSection>("mapa");
   const [selectedRoom, setSelectedRoom] = useState<string>("Salón");
@@ -145,11 +147,22 @@ export default function DeductionNotebook({
       {/* ============================================================ */}
       {subTab === "mapa" && (
         <div className="space-y-5">
-          <p className="text-xs text-[#a69a86] leading-relaxed">
-            Toca una estancia del plano para situar dónde estuvo cada invitado
-            durante los petardos (<span className="font-mono text-[#efe6d5]">23:50–00:00</span>)
-            y descartar o marcar el sitio del crimen.
-          </p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xs text-[#a69a86] leading-relaxed">
+              Toca una estancia para situar quién estuvo en los petardos (
+              <span className="font-mono text-[#efe6d5]">23:50–00:00</span>).
+              Las pistas nuevas se anotan solas.
+            </p>
+            {onSyncFromClues && (
+              <button
+                type="button"
+                onClick={onSyncFromClues}
+                className="shrink-0 px-2.5 py-1.5 border hairline font-mono text-[9px] uppercase tracking-wider text-[#c49e58] hover:bg-[#1a1712] cursor-pointer"
+              >
+                Auto-rellenar
+              </button>
+            )}
+          </div>
 
           {/* Plano arquitectónico interactivo */}
           <div className="bg-[#141210] border border-[#c49e58]/35 p-3 space-y-2">

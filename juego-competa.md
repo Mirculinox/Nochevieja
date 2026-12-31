@@ -47,7 +47,7 @@ Todo lo necesario para jugar **12 personas** (**2 árbitros** —uno hace de ví
   3. Más **fichas sobrantes** al cerrar el Día 2.
 * *Consejo de supervivencia:* Compartir pistas gratis es regalarle la victoria a otro… y ponerte una diana para el asesino.
 
-### Economía: 5 fichas al día (no se acumulan del Día 1 al Día 2)
+### Economía: 4 fichas al día (no se acumulan del Día 1 al Día 2)
 
 Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pueden enseñar en público.** Para acciones oficiales necesitáis fichas:
 
@@ -91,7 +91,7 @@ Hablar, teorizar y mentir en voz alta es gratis. **Las pistas privadas no se pue
 * **Tus 2 pistas iniciales:**
   * `I-03`: El testamento definitivo ya estaba firmado desde hace meses; la muerte del anfitrión no cambia la herencia.
   * `I-04`: El/La Heredero/a intentó venderte en el pasillo su reloj «suizo», pero al mirarlo de cerca viste que es una réplica barata de mercadillo.
-* **[TARJETA EXTRA — ERES EL ASESINO]:** *Mataste al anfitrión en la **Bodega** con el **Trofeo de Oro de la Vendimia de Cómpeta** por **Estafa / Encubrimiento** aprovechando el ruido de los petardos, arrastraste el cuerpo al Salón y lavaste el arma en el Baño/Lavadero. Puedes mentir libremente en charla y sobre tus coartadas, y usar tus 5 fichas/día para comprar y retirar pruebas peligrosas de la ventanilla. Además, puedes **matar a 1 jugador por día** usando un truco físico discreto (sal al vaso, posavasos marcado, palabra clave…). Cuando lo consigas, **no le digas nada a la víctima**: avisa en secreto a los árbitros y ellos anunciarán la baja 15–20 minutos después.*
+* **[TARJETA EXTRA — ERES EL ASESINO]:** *Mataste al anfitrión en la **Bodega** con el **Trofeo de Oro de la Vendimia de Cómpeta** por **Estafa / Encubrimiento** aprovechando el ruido de los petardos, arrastraste el cuerpo al Salón y lavaste el arma en el Baño/Lavadero. Puedes mentir libremente en charla y sobre tus coartadas (consejo táctico: si notas que hubo testigos en el Comedor, improvisa otra coartada como el pasillo o el Baño), y usar tus 4 fichas/día para comprar y retirar pruebas peligrosas. Además, puedes **matar a 1 jugador por día** usando un truco físico discreto sin decirle nada a la víctima: avisa en secreto a los árbitros y ellos anunciarán la baja 15–20 minutos después.*
 
 ### 3. El/La Arquitecto/a de Castillos Hinchables de Lujo · Código: `AIRE-03`
 

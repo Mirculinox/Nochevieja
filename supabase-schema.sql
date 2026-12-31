@@ -36,12 +36,13 @@ create table public.players (
   alibis jsonb not null,
   is_killer boolean not null default false,
   killer_brief text,
-  coins int not null default 5,
+  coins int not null default 4,
   ability_used_day1 boolean not null default false,
   ability_used_day2 boolean not null default false,
   is_alive boolean not null default true,
   died_at timestamptz,
   validated_secrets int not null default 0,
+  personal_alert text,
   notebook jsonb not null default '{}'::jsonb,
   accusation jsonb
 );
@@ -134,7 +135,7 @@ insert into public.players (
   'Te llevaste a escondidas una cucharilla del servicio pensando que era plata del siglo XVIII (en el mango pone «IKEA»).',
   '["Estuve en el Comedor intentando calmar a Kala debajo de la mesa cuando empezaron los petardos. (FALSA: úsala para farolear)", "Pasé por el Salón antes del brindis."]'::jsonb,
   true,
-  'ERES EL ASESINO: Mataste al anfitrión en la Bodega con el Trofeo de Oro de la Vendimia de Cómpeta por Estafa / Encubrimiento aprovechando los petardos, arrastraste el cuerpo al Salón y lavaste el arma en el Baño/Lavadero. Puedes mentir libremente en charla y sobre tus coartadas, y usar tus fichas para comprar y retirar pruebas peligrosas. Puedes matar a 1 jugador por día con un truco físico discreto (sal al vaso, posavasos marcado, palabra clave…) SIN decirle nada a la víctima: avisa en secreto a los árbitros y ellos anunciarán la muerte 15-20 min después.'
+  'ERES EL ASESINO: Mataste al anfitrión en la Bodega con el Trofeo de Oro de la Vendimia de Cómpeta por Estafa / Encubrimiento aprovechando los petardos, arrastraste el cuerpo al Salón y lavaste el arma en el Baño/Lavadero. Puedes mentir libremente en charla y sobre tus coartadas (CONSEJO TÁCTICO: si notas que hubo testigos en el Comedor, improvisa otra coartada como haber estado solo en el pasillo o el Baño). Usa tus fichas para comprar y retirar pruebas peligrosas y tu habilidad para plantar rumores falsos. Puedes matar a 1 jugador por día con un truco físico discreto SIN decirle nada a la víctima: avisa en secreto a los árbitros y ellos anunciarán la muerte 15-20 min después.'
 ),
 (
   3, 'AIRE-03', 'Arquitecto/a de Castillos Hinchables de Lujo',

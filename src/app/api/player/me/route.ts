@@ -32,22 +32,31 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const [{ data: playerClues }, { data: roster }, { count: victimCluesCount }] =
-      await Promise.all([
-        supabase
-          .from("player_clues")
-          .select("access_type, granted_at, clues(id, source, category, text, is_bought)")
-          .eq("player_id", player.id)
-          .order("granted_at", { ascending: false }),
-        supabase
-          .from("players")
-          .select("id, role_name, player_real_name, is_alive")
-          .order("id", { ascending: true }),
-        supabase
-          .from("clues")
-          .select("id", { count: "exact", head: true })
-          .eq("in_victim_folder", true),
-      ]);
+    const [
+      { data: playerClues },
+      { data: roster },
+      { data: openVentanilla },
+      { data: victimClues },
+    ] = await Promise.all([
+      supabase
+        .from("player_clues")
+        .select("access_type, granted_at, clues(id, source, category, text, is_bought)")
+        .eq("player_id", player.id)
+        .order("granted_at", { ascending: false }),
+      supabase
+        .from("players")
+        .select("id, role_name, player_real_name, is_alive")
+        .order("id", { ascending: true }),
+      supabase
+        .from("clues")
+        .select("id, category")
+        .eq("source", "ventanilla")
+        .eq("is_bought", false),
+      supabase
+        .from("clues")
+        .select("id")
+        .eq("in_victim_folder", true),
+    ]);
 
     const clues = (playerClues || [])
       .map((row) => {
@@ -65,6 +74,22 @@ export async function GET(req: NextRequest) {
       })
       .filter(Boolean);
 
+    const seenSet = new Set(clues.map((c) => c!.id));
+    const availableByCategory: Record<string, number> = {
+      Arma: 0,
+      Sitio: 0,
+      Móvil: 0,
+      Sospechoso: 0,
+    };
+    for (const c of openVentanilla || []) {
+      if (!seenSet.has(c.id) && c.category in availableByCategory) {
+        availableByCategory[c.category]++;
+      }
+    }
+    const availableVictimClues = (victimClues || []).filter(
+      (c) => !seenSet.has(c.id)
+    ).length;
+
     return NextResponse.json({
       gameState,
       player: {
@@ -72,7 +97,8 @@ export async function GET(req: NextRequest) {
         clues,
       },
       roster: roster || [],
-      victimCluesCount: victimCluesCount || 0,
+      victimCluesCount: availableVictimClues,
+      availableByCategory,
     });
   } catch (err) {
     console.error("Player fetch error:", err);

@@ -21,9 +21,11 @@ import {
   MOTIVES,
   SITES,
   SUSPECTS,
+  VENTANILLA_CATEGORIES,
   WEAPONS,
 } from "@/lib/game-data";
 import { STORY_CASE } from "@/lib/story-data";
+import { applyCluesToNotebook } from "@/lib/clue-deductions";
 import DeductionNotebook from "@/components/DeductionNotebook";
 import type {
   GameState,
@@ -49,12 +51,24 @@ export default function PlayerDashboard({ code }: { code: string }) {
   const [player, setPlayer] = useState<PlayerData | null>(null);
   const [roster, setRoster] = useState<RosterItem[]>([]);
   const [victimCluesCount, setVictimCluesCount] = useState(0);
+  const [availableByCategory, setAvailableByCategory] = useState<
+    Record<string, number>
+  >({ Arma: 0, Sitio: 0, Móvil: 0, Sospechoso: 0 });
 
   const [activeTab, setActiveTab] = useState<TabId>("ficha");
   const [showSecret, setShowSecret] = useState(false);
   const [showKillerBrief, setShowKillerBrief] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [clueFilter, setClueFilter] = useState<"all" | "owned" | "viewed">("all");
+
+  // Self-service ventanilla state
+  const [showVentanilla, setShowVentanilla] = useState(false);
+  const [drawMode, setDrawMode] = useState<"view" | "buy">("view");
+  const [drawing, setDrawing] = useState(false);
+  const [ventanillaMsg, setVentanillaMsg] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const [notebook, setNotebook] = useState<NotebookData>({});
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
@@ -90,6 +104,9 @@ export default function PlayerDashboard({ code }: { code: string }) {
         setPlayer(data.player);
         setRoster(data.roster || []);
         setVictimCluesCount(data.victimCluesCount || 0);
+        if (data.availableByCategory) {
+          setAvailableByCategory(data.availableByCategory);
+        }
         setError("");
 
         if (!notebookInitRef.current) {
@@ -101,6 +118,8 @@ export default function PlayerDashboard({ code }: { code: string }) {
             setAccSite(data.player.accusation.site || "");
             setAccMotive(data.player.accusation.motive || "");
           }
+        } else if (!saveTimeoutRef.current) {
+          setNotebook(data.player.notebook || {});
         }
       } catch {
         setError("Error de conexión. Pulsa actualizar para reintentar.");
@@ -159,8 +178,78 @@ export default function PlayerDashboard({ code }: { code: string }) {
         }
       } catch {
         setSaveState("idle");
+      } finally {
+        saveTimeoutRef.current = null;
       }
     }, 650);
+  }
+
+  async function handleDrawVentanilla(
+    mode: "view" | "buy" | "victim",
+    category?: string
+  ) {
+    if (!player || !player.is_alive) return;
+    const cost = mode === "buy" ? 2 : 1;
+    const desc =
+      mode === "victim"
+        ? "ver 1 pista al azar del Expediente de Víctima (1 ficha)"
+        : mode === "buy"
+        ? `COMPRAR y tachar 1 pista de ${category} (2 fichas)`
+        : `VER 1 pista de ${category} (1 ficha)`;
+
+    if (!confirm(`¿Quieres ${desc}?`)) return;
+
+    setDrawing(true);
+    setVentanillaMsg(null);
+    try {
+      const res = await fetch("/api/player/ventanilla", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, mode, category }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setVentanillaMsg({
+          type: "err",
+          text: data.error || "No se pudo obtener la pista.",
+        });
+      } else {
+        if (data.notebook) setNotebook(data.notebook);
+        setVentanillaMsg({
+          type: "ok",
+          text: `Recibida ${data.clue.id} (${data.clue.category})${
+            data.autoApplied > 0
+              ? " · Libreta y plano actualizados automáticamente."
+              : "."
+          }`,
+        });
+        await fetchPlayerState(true);
+      }
+    } catch {
+      setVentanillaMsg({
+        type: "err",
+        text: "Error de conexión al pedir la pista.",
+      });
+    } finally {
+      setDrawing(false);
+    }
+  }
+
+  async function handleDismissAlert() {
+    if (!player) return;
+    setPlayer({ ...player, personal_alert: null });
+    await fetch("/api/player/alert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+  }
+
+  function handleSyncNotebookFromClues() {
+    if (!player) return;
+    const ids = (player.clues || []).map((c) => c.id);
+    const { notebook: merged } = applyCluesToNotebook(notebook, ids);
+    scheduleNotebookSave(merged);
   }
 
   async function handleToggleAbility() {
@@ -319,6 +408,27 @@ export default function PlayerDashboard({ code }: { code: string }) {
             </p>
             <p className="text-xs text-[#d9cebc] mt-1 leading-relaxed">
               {gameState.last_announcement}
+            </p>
+          </div>
+        )}
+
+        {/* Alerta privada dirigida a este jugador */}
+        {player.personal_alert && (
+          <div className="bg-[#1b1711] border border-[#c49e58]/60 px-4 py-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c49e58]">
+                Mensaje privado de los árbitros
+              </p>
+              <button
+                type="button"
+                onClick={handleDismissAlert}
+                className="font-mono text-[10px] uppercase text-[#a69a86] hover:text-[#efe6d5] cursor-pointer"
+              >
+                Entendido ✕
+              </button>
+            </div>
+            <p className="text-xs text-[#efe6d5] leading-relaxed">
+              {player.personal_alert}
             </p>
           </div>
         )}
@@ -674,10 +784,108 @@ export default function PlayerDashboard({ code }: { code: string }) {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 3: PISTAS */}
+        {/* TAB 3: PISTAS + VENTANILLA AUTOMÁTICA */}
         {/* ============================================================ */}
         {activeTab === "pistas" && (
           <div className="space-y-5 pb-4">
+            {/* Ventanilla automática (autoservicio del jugador) */}
+            {player.is_alive && (
+              <section className="bg-[#161412] border hairline p-4 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowVentanilla((v) => !v)}
+                  className="w-full flex items-center justify-between text-left cursor-pointer"
+                >
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#c49e58]">
+                      Ventanilla Automática
+                    </p>
+                    <p className="font-serif text-base font-semibold text-[#efe6d5]">
+                      Pedir una pista al azar ({player.coins} fichas)
+                    </p>
+                  </div>
+                  <span className="font-mono text-[10px] uppercase text-[#a69a86]">
+                    {showVentanilla ? "Cerrar" : "Abrir"}
+                  </span>
+                </button>
+
+                {showVentanilla && (
+                  <div className="space-y-3 pt-2 border-t hairline">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDrawMode("view")}
+                        className={`py-2 font-mono text-[10px] uppercase tracking-wider border cursor-pointer ${
+                          drawMode === "view"
+                            ? "bg-[#c49e58] text-[#100f0d] border-[#c49e58] font-semibold"
+                            : "border hairline text-[#a69a86]"
+                        }`}
+                      >
+                        Ver (1 ficha)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDrawMode("buy")}
+                        className={`py-2 font-mono text-[10px] uppercase tracking-wider border cursor-pointer ${
+                          drawMode === "buy"
+                            ? "bg-[#7c1d26] text-[#efe6d5] border-[#8f2430] font-semibold"
+                            : "border hairline text-[#a69a86]"
+                        }`}
+                      >
+                        Comprar y Tachar (2)
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {VENTANILLA_CATEGORIES.map((cat) => {
+                        const avail = availableByCategory[cat] ?? 0;
+                        const cost = drawMode === "buy" ? 2 : 1;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            disabled={drawing || avail === 0 || player.coins < cost}
+                            onClick={() => handleDrawVentanilla(drawMode, cat)}
+                            className="bg-[#100f0d] hover:bg-[#1c1915] border hairline p-3 text-left transition disabled:opacity-35 cursor-pointer"
+                          >
+                            <p className="font-serif text-base font-semibold text-[#efe6d5]">
+                              {cat}
+                            </p>
+                            <p className="font-mono text-[10px] text-[#c49e58] mt-0.5">
+                              {avail} nuevas disp.
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {victimCluesCount > 0 && (
+                      <button
+                        type="button"
+                        disabled={drawing || player.coins < 1}
+                        onClick={() => handleDrawVentanilla("victim")}
+                        className="w-full py-2.5 border border-[#8f2430]/60 font-mono text-[10px] uppercase tracking-wider text-[#e07a84] disabled:opacity-35 cursor-pointer"
+                      >
+                        Ver Expediente de Víctima ({victimCluesCount} nuevas · 1 ficha)
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {ventanillaMsg && (
+                  <p
+                    className={`text-xs border-l-2 pl-3 py-1 ${
+                      ventanillaMsg.type === "ok"
+                        ? "border-[#c49e58] text-[#efe6d5]"
+                        : "border-[#8f2430] text-[#e07a84]"
+                    }`}
+                  >
+                    {ventanillaMsg.text}
+                  </p>
+                )}
+              </section>
+            )}
+
             <div className="flex items-center gap-5 border-b hairline">
               {(
                 [
@@ -746,6 +954,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
             notebook={notebook}
             saveState={saveState}
             onChange={scheduleNotebookSave}
+            onSyncFromClues={handleSyncNotebookFromClues}
           />
         )}
 
