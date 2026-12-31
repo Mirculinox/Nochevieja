@@ -48,26 +48,32 @@ export const STORY_CASE = {
   rooms: [
     {
       name: "Salón",
+      image: "/images/rooms/salon.jpg",
       desc: "Estancia principal donde apareció el cadáver con las doce uvas. Conecta directamente con la puerta de la Bodega y el pasillo.",
     },
     {
       name: "Bodega",
+      image: "/images/rooms/bodega.jpg",
       desc: "Contigua al Salón. Guarda barricas de vino dulce, trofeos de la vendimia y recuerdos antiguos de la finca.",
     },
     {
       name: "Comedor",
+      image: "/images/rooms/comedor.jpg",
       desc: "Mesa larga preparada para el cotillón y las uvas. Refugio de Kala debajo del mantel durante los petardos.",
     },
     {
       name: "Cocina",
+      image: "/images/rooms/cocina.jpg",
       desc: "Dominio de sifones, humo frío y bandejas de uvas en plena ebullición antes de medianoche.",
     },
     {
       name: "Terraza / Jardín",
+      image: "/images/manor-competa.jpg",
       desc: "Mirador abierto hacia el pueblo de Cómpeta y los fuegos artificiales de la medianoche.",
     },
     {
       name: "Baño / Lavadero",
+      image: "",
       desc: "Zona interior de servicio con lavabo, grifería y acceso discreto desde el pasillo.",
     },
   ],

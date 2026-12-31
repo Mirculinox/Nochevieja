@@ -592,20 +592,59 @@ export default function PlayerDashboard({ code }: { code: string }) {
               </ol>
             </section>
 
-            {/* Las 6 estancias */}
+            {/* Las 6 estancias ilustradas */}
             <section className="space-y-3 pt-4 border-t hairline">
               <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
                 Las 6 Estancias del Cortijo
               </h3>
-              <div className="divide-y hairline">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {STORY_CASE.rooms.map((room) => (
-                  <div key={room.name} className="py-2.5">
-                    <p className="font-serif text-base font-semibold text-[#efe6d5]">
-                      {room.name}
-                    </p>
-                    <p className="text-xs text-[#a69a86] leading-relaxed mt-0.5">
-                      {room.desc}
-                    </p>
+                  <div key={room.name} className="space-y-2">
+                    {room.image && (
+                      <div className="aspect-video overflow-hidden portrait-frame bg-[#181613]">
+                        <img
+                          src={room.image}
+                          alt={room.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <p className="font-serif text-base font-semibold text-[#efe6d5]">
+                        {room.name}
+                      </p>
+                      <p className="text-xs text-[#a69a86] leading-relaxed mt-0.5">
+                        {room.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Las 6 posibles armas ilustradas */}
+            <section className="space-y-3 pt-4 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Las 6 Posibles Armas
+              </h3>
+              <div className="grid grid-cols-2 gap-3.5">
+                {WEAPONS.map((w) => (
+                  <div key={w.name} className="space-y-1.5">
+                    <div className="aspect-square overflow-hidden portrait-frame bg-[#181613]">
+                      <img
+                        src={w.image}
+                        alt={w.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div>
+                      <p className="font-serif text-sm font-semibold text-[#efe6d5] leading-tight">
+                        {w.name}
+                      </p>
+                      <p className="font-mono text-[10px] text-[#8a7f6d]">
+                        {w.type}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>

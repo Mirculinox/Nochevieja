@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MOTIVES, SUSPECTS, WEAPONS } from "@/lib/game-data";
+import { MOTIVES, ROOM_IMAGES, SUSPECTS, WEAPONS } from "@/lib/game-data";
 import type { MarkStatus, NotebookData, RoomNotebookEntry } from "@/lib/types";
 
 interface DeductionNotebookProps {
@@ -273,16 +273,37 @@ export default function DeductionNotebook({
 
           {/* Panel de edición rápida de la estancia seleccionada */}
           <div className="border-t hairline pt-4 space-y-4">
-            <div className="flex items-baseline justify-between gap-2">
+            {ROOM_IMAGES[selectedRoom] ? (
+              <div className="relative h-28 overflow-hidden portrait-frame bg-[#161412]">
+                <img
+                  src={ROOM_IMAGES[selectedRoom]}
+                  alt={selectedRoom}
+                  className={`w-full h-full object-cover ${
+                    activeRoomEntry.status === "discarded"
+                      ? "grayscale opacity-60"
+                      : "opacity-90"
+                  }`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#100f0d] via-[#100f0d]/25 to-transparent" />
+                <div className="absolute bottom-2.5 left-3 right-3">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#c49e58]">
+                    Estancia seleccionada
+                  </p>
+                  <h3 className="font-serif text-xl font-semibold text-[#efe6d5] leading-tight">
+                    {selectedRoom}
+                  </h3>
+                </div>
+              </div>
+            ) : (
               <div>
                 <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#c49e58]">
                   Estancia seleccionada
                 </p>
-                <h3 className="font-serif text-xl font-semibold text-[#efe6d5]">
+                <h3 className="font-serif text-xl font-semibold text-[#efe6d5] leading-tight">
                   {selectedRoom}
                 </h3>
               </div>
-            </div>
+            )}
 
             {/* Estado del sitio */}
             <div className="grid grid-cols-3 gap-1.5">
@@ -486,46 +507,55 @@ export default function DeductionNotebook({
               {WEAPONS.map((w) => {
                 const status = notebook.weapons?.[w.name] || "none";
                 return (
-                  <button
-                    key={w.name}
-                    type="button"
-                    onClick={() =>
-                      onChange({
-                        ...notebook,
-                        weapons: {
-                          ...(notebook.weapons || {}),
-                          [w.name]: cycleStatus(status),
-                        },
-                      })
-                    }
-                    className={`w-full flex items-center justify-between gap-2 py-2.5 text-left transition cursor-pointer ${
-                      status === "discarded" ? "opacity-45" : ""
-                    }`}
-                  >
-                    <div>
-                      <p
-                        className={`text-sm ${
-                          status === "discarded"
-                            ? "line-through text-[#8a7f6d]"
-                            : status === "suspect"
-                            ? "text-[#c49e58] font-medium"
-                            : "text-[#efe6d5]"
-                        }`}
-                      >
-                        {w.name}
-                      </p>
-                      <p className="font-mono text-[10px] text-[#6f6658]">
-                        {w.type}
-                      </p>
-                    </div>
-                    <span className="font-mono text-sm w-7 text-center text-[#c49e58]">
-                      {status === "discarded"
-                        ? "✕"
-                        : status === "suspect"
-                        ? "★"
-                        : "—"}
-                    </span>
-                  </button>
+                    <button
+                      key={w.name}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...notebook,
+                          weapons: {
+                            ...(notebook.weapons || {}),
+                            [w.name]: cycleStatus(status),
+                          },
+                        })
+                      }
+                      className={`w-full flex items-center gap-3 py-2.5 text-left transition cursor-pointer ${
+                        status === "discarded" ? "opacity-45" : ""
+                      }`}
+                    >
+                      <img
+                        src={w.image}
+                        alt={w.name}
+                        className={`w-12 h-12 object-cover border shrink-0 ${
+                          status === "suspect"
+                            ? "border-[#c49e58]"
+                            : "border-[#c49e58]/30"
+                        } ${status === "discarded" ? "grayscale" : ""}`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`text-sm leading-tight ${
+                            status === "discarded"
+                              ? "line-through text-[#8a7f6d]"
+                              : status === "suspect"
+                              ? "text-[#c49e58] font-medium"
+                              : "text-[#efe6d5]"
+                          }`}
+                        >
+                          {w.name}
+                        </p>
+                        <p className="font-mono text-[10px] text-[#6f6658] mt-0.5">
+                          {w.type}
+                        </p>
+                      </div>
+                      <span className="font-mono text-sm w-7 text-center text-[#c49e58] shrink-0">
+                        {status === "discarded"
+                          ? "✕"
+                          : status === "suspect"
+                          ? "★"
+                          : "—"}
+                      </span>
+                    </button>
                 );
               })}
             </div>

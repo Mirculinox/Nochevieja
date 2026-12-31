@@ -12,13 +12,45 @@ export const SUSPECTS = [
 ] as const;
 
 export const WEAPONS = [
-  { name: "Candelabro de Plata Maciza", type: "Contundente" },
-  { name: "Trofeo de Oro de la Vendimia de Cómpeta", type: "Contundente" },
-  { name: "Sable de Caballería", type: "Afilada" },
-  { name: "Abrecartas de Marfil y Oro", type: "Afilada" },
-  { name: "Frasco de Láudano Vintage", type: "Tóxica" },
-  { name: "Botella de Vino Dulce de Cómpeta Reserva", type: "Tóxica" },
+  {
+    name: "Candelabro de Plata Maciza",
+    type: "Contundente",
+    image: "/images/weapons/candelabro.jpg",
+  },
+  {
+    name: "Trofeo de Oro de la Vendimia de Cómpeta",
+    type: "Contundente",
+    image: "/images/weapons/trofeo.jpg",
+  },
+  {
+    name: "Sable de Caballería",
+    type: "Afilada",
+    image: "/images/weapons/sable.jpg",
+  },
+  {
+    name: "Abrecartas de Marfil y Oro",
+    type: "Afilada",
+    image: "/images/weapons/abrecartas.jpg",
+  },
+  {
+    name: "Frasco de Láudano Vintage",
+    type: "Tóxica",
+    image: "/images/weapons/laudano.jpg",
+  },
+  {
+    name: "Botella de Vino Dulce de Cómpeta Reserva",
+    type: "Tóxica",
+    image: "/images/weapons/vino.jpg",
+  },
 ] as const;
+
+export const ROOM_IMAGES: Record<string, string> = {
+  Salón: "/images/rooms/salon.jpg",
+  Bodega: "/images/rooms/bodega.jpg",
+  Comedor: "/images/rooms/comedor.jpg",
+  Cocina: "/images/rooms/cocina.jpg",
+  "Terraza / Jardín": "/images/manor-competa.jpg",
+};
 
 export const SITES = [
   "Cocina",
