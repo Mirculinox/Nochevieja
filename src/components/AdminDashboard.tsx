@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BookMarked,
   Eye,
   EyeOff,
   Gavel,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { getSupabaseBrowser } from "@/lib/supabase-client";
 import { SOLUTION, VENTANILLA_CATEGORIES } from "@/lib/game-data";
+import PlayerManualModal from "@/components/PlayerManualModal";
 import type {
   ActivityLogItem,
   ClueItem,
@@ -44,6 +46,7 @@ export default function AdminDashboard() {
 
   const [activeTab, setActiveTab] = useState<AdminTab>("jugadores");
   const [showSolution, setShowSolution] = useState(false);
+  const [showManual, setShowManual] = useState(false);
   const [announcementText, setAnnouncementText] = useState("");
   const [alertTarget, setAlertTarget] = useState<string>("all");
   const [showBulkActions, setShowBulkActions] = useState(false);
@@ -262,6 +265,13 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowManual(true)}
+              className="px-2.5 py-1.5 border hairline font-mono text-[10px] uppercase tracking-wider text-[#c49e58] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <BookMarked className="w-3.5 h-3.5" />
+              Manual
+            </button>
             <button
               onClick={() => fetchAdminState(adminCode, true)}
               className="p-2 text-[#a69a86] hover:text-[#efe6d5] cursor-pointer"
@@ -1749,6 +1759,12 @@ export default function AdminDashboard() {
           </div>
         )}
       </main>
+
+      {/* Modal Manual del Jugador */}
+      <PlayerManualModal
+        open={showManual}
+        onClose={() => setShowManual(false)}
+      />
 
       {/* Navegación inferior editorial */}
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#100f0d]/95 backdrop-blur-md border-t hairline safe-bottom">

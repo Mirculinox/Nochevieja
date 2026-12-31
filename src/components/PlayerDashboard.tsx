@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BookMarked,
   BookOpen,
   ChevronDown,
   ChevronUp,
@@ -27,6 +28,7 @@ import {
 import { STORY_CASE } from "@/lib/story-data";
 import { applyCluesToNotebook } from "@/lib/clue-deductions";
 import DeductionNotebook from "@/components/DeductionNotebook";
+import PlayerManualModal from "@/components/PlayerManualModal";
 import type {
   GameState,
   NotebookData,
@@ -59,6 +61,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
   const [showSecret, setShowSecret] = useState(false);
   const [showKillerBrief, setShowKillerBrief] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [showManual, setShowManual] = useState(false);
   const [clueFilter, setClueFilter] = useState<"all" | "owned" | "viewed">("all");
 
   // Self-service ventanilla state
@@ -433,6 +436,15 @@ export default function PlayerDashboard({ code }: { code: string }) {
                 {player.coins}
               </p>
             </div>
+
+            <button
+              onClick={() => setShowManual(true)}
+              aria-label="Manual del jugador"
+              className="px-2 py-1 border hairline font-mono text-[10px] uppercase tracking-wider text-[#c49e58] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <BookMarked className="w-3.5 h-3.5" />
+              Manual
+            </button>
 
             <button
               onClick={() => fetchPlayerState(true)}
@@ -1208,6 +1220,12 @@ export default function PlayerDashboard({ code }: { code: string }) {
           </div>
         )}
       </main>
+
+      {/* Modal Manual del Jugador */}
+      <PlayerManualModal
+        open={showManual}
+        onClose={() => setShowManual(false)}
+      />
 
       {/* Navegación inferior editorial (5 pestañas) */}
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#100f0d]/95 backdrop-blur-md border-t hairline safe-bottom">
