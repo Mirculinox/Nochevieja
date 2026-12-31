@@ -14,43 +14,12 @@ interface DeductionNotebookProps {
 type SubSection = "mapa" | "sospechosos" | "armas" | "notas";
 
 const FLOORPLAN_ROOMS = [
-  {
-    name: "Terraza / Jardín",
-    shortLabel: "Terraza / Jardín",
-    hint: "Fuegos artificiales",
-    gridClass: "col-span-2",
-  },
-  {
-    name: "Salón",
-    shortLabel: "Salón",
-    hint: "Hallazgo · 00:01",
-    gridClass: "col-span-1",
-    doorRight: true,
-  },
-  {
-    name: "Bodega",
-    shortLabel: "Bodega",
-    hint: "Contigua al Salón",
-    gridClass: "col-span-1",
-  },
-  {
-    name: "Comedor",
-    shortLabel: "Comedor",
-    hint: "Kala bajo la mesa",
-    gridClass: "col-span-1",
-  },
-  {
-    name: "Baño / Lavadero",
-    shortLabel: "Baño / Lavadero",
-    hint: "Zona de servicio",
-    gridClass: "col-span-1",
-  },
-  {
-    name: "Cocina",
-    shortLabel: "Cocina",
-    hint: "Uvas y espumas",
-    gridClass: "col-span-2",
-  },
+  { name: "Terraza / Jardín", shortLabel: "Terraza / Jardín", hint: "Fuegos artificiales" },
+  { name: "Salón", shortLabel: "Salón", hint: "Hallazgo · 00:01" },
+  { name: "Bodega", shortLabel: "Bodega", hint: "Barricas y piedra" },
+  { name: "Comedor", shortLabel: "Comedor", hint: "Kala bajo la mesa" },
+  { name: "Baño / Lavadero", shortLabel: "Baño / Lavadero", hint: "Aseo y lavadero" },
+  { name: "Cocina", shortLabel: "Cocina", hint: "Fogones y uvas" },
 ] as const;
 
 function cycleStatus(current: MarkStatus | undefined): MarkStatus {
@@ -104,6 +73,83 @@ export default function DeductionNotebook({
   }
 
   const activeRoomEntry = getRoomEntry(selectedRoom);
+
+  function renderRoomBox(roomName: string, hint: string, extraClass = "") {
+    const entry = getRoomEntry(roomName);
+    const isSelected = selectedRoom === roomName;
+    const status = entry.status || "none";
+    const guests = entry.guests || [];
+
+    return (
+      <button
+        key={roomName}
+        type="button"
+        onClick={() => setSelectedRoom(roomName)}
+        className={`relative w-full min-h-[80px] p-2.5 text-left border transition flex flex-col justify-between cursor-pointer ${extraClass} ${
+          isSelected
+            ? "bg-[#221e18] border-[#c49e58]"
+            : status === "suspect"
+            ? "bg-[#261316] border-[#8f2430]"
+            : status === "discarded"
+            ? "bg-[#11100e] border-[#26211b] opacity-55"
+            : "bg-[#171512] border-[#332c23] hover:border-[#c49e58]/45"
+        }`}
+      >
+        <div className="flex items-start justify-between gap-1">
+          <div className="min-w-0">
+            <p
+              className={`font-serif text-sm font-semibold leading-tight ${
+                status === "discarded"
+                  ? "line-through text-[#8a7f6d]"
+                  : status === "suspect"
+                  ? "text-[#e07a84]"
+                  : "text-[#efe6d5]"
+              }`}
+            >
+              {roomName}
+            </p>
+            <p className="font-mono text-[9px] text-[#6f6658] mt-0.5">{hint}</p>
+          </div>
+          <span
+            className={`font-mono text-xs shrink-0 ${
+              status === "suspect"
+                ? "text-[#e07a84]"
+                : status === "discarded"
+                ? "text-[#6f6658]"
+                : "text-[#3a3329]"
+            }`}
+          >
+            {status === "suspect" ? "★" : status === "discarded" ? "✕" : "·"}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-1 pt-2">
+          <div className="flex -space-x-1.5 flex-wrap">
+            {guests.length === 0 ? (
+              <span className="font-mono text-[9px] text-[#4a4338]">
+                Sin situar
+              </span>
+            ) : (
+              guests.map((gid) => (
+                <img
+                  key={gid}
+                  src={`/images/characters/${gid}.jpg`}
+                  alt={`Invitado ${gid}`}
+                  className="w-6 h-6 rounded-full object-cover border border-[#c49e58]/80 bg-[#100f0d]"
+                />
+              ))
+            )}
+          </div>
+          {entry.note && (
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-[#c49e58] shrink-0"
+              title="Tiene nota"
+            />
+          )}
+        </div>
+      </button>
+    );
+  }
 
   return (
     <div className="space-y-5 pb-4">
@@ -164,111 +210,87 @@ export default function DeductionNotebook({
             )}
           </div>
 
-          {/* Plano arquitectónico interactivo */}
-          <div className="bg-[#141210] border border-[#c49e58]/35 p-3 space-y-2">
-            <div className="flex items-center justify-between px-1 pb-1">
+          {/* Plano arquitectónico interactivo con puertas y pasillo central */}
+          <div className="bg-[#141210] border border-[#c49e58]/35 p-3">
+            <div className="flex items-center justify-between px-1 pb-2.5">
               <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#c49e58]">
                 Plano · Cortijo La Viña
               </span>
               <span className="font-mono text-[9px] uppercase tracking-wider text-[#6f6658]">
-                ✕ Descartado · ★ Crimen
+                ⇄ / ↕ Puertas
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 relative">
-              {FLOORPLAN_ROOMS.map((room) => {
-                const entry = getRoomEntry(room.name);
-                const isSelected = selectedRoom === room.name;
-                const status = entry.status || "none";
-                const guests = entry.guests || [];
+            {/* Nivel 1: Terraza / Jardín */}
+            {renderRoomBox("Terraza / Jardín", "Fuegos artificiales")}
 
-                return (
-                  <button
-                    key={room.name}
-                    type="button"
-                    onClick={() => setSelectedRoom(room.name)}
-                    className={`${room.gridClass} relative min-h-[82px] p-2.5 text-left border transition flex flex-col justify-between cursor-pointer ${
-                      isSelected
-                        ? "bg-[#1f1c17] border-[#c49e58]"
-                        : status === "suspect"
-                        ? "bg-[#261316] border-[#8f2430]"
-                        : status === "discarded"
-                        ? "bg-[#11100e] border-[#26211b] opacity-55"
-                        : "bg-[#171512] border-[#2f2921] hover:border-[#c49e58]/45"
-                    }`}
-                  >
-                    {/* Indicador de puerta directa entre Salón y Bodega */}
-                    {"doorRight" in room && room.doorRight && (
-                      <span
-                        title="Puerta directa a la Bodega"
-                        className="absolute -right-[5px] top-1/2 -translate-y-1/2 w-2 h-5 bg-[#141210] border-y border-[#c49e58]/70 z-10"
-                      />
-                    )}
-
-                    <div className="flex items-start justify-between gap-1">
-                      <div className="min-w-0">
-                        <p
-                          className={`font-serif text-sm font-semibold leading-tight ${
-                            status === "discarded"
-                              ? "line-through text-[#8a7f6d]"
-                              : status === "suspect"
-                              ? "text-[#e07a84]"
-                              : "text-[#efe6d5]"
-                          }`}
-                        >
-                          {room.shortLabel}
-                        </p>
-                        <p className="font-mono text-[9px] text-[#6f6658] mt-0.5">
-                          {room.hint}
-                        </p>
-                      </div>
-
-                      <span
-                        className={`font-mono text-xs shrink-0 ${
-                          status === "suspect"
-                            ? "text-[#e07a84]"
-                            : status === "discarded"
-                            ? "text-[#6f6658]"
-                            : "text-[#3a3329]"
-                        }`}
-                      >
-                        {status === "suspect"
-                          ? "★"
-                          : status === "discarded"
-                          ? "✕"
-                          : "·"}
-                      </span>
-                    </div>
-
-                    {/* Avatares situados en esta estancia + marca de nota */}
-                    <div className="flex items-center justify-between gap-1 pt-2">
-                      <div className="flex -space-x-1.5 flex-wrap">
-                        {guests.length === 0 ? (
-                          <span className="font-mono text-[9px] text-[#4a4338]">
-                            Sin situar
-                          </span>
-                        ) : (
-                          guests.map((gid) => (
-                            <img
-                              key={gid}
-                              src={`/images/characters/${gid}.jpg`}
-                              alt={`Invitado ${gid}`}
-                              className="w-6 h-6 rounded-full object-cover border border-[#c49e58]/80 bg-[#100f0d]"
-                            />
-                          ))
-                        )}
-                      </div>
-                      {entry.note && (
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#c49e58] shrink-0"
-                          title="Tiene nota"
-                        />
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+            {/* Puerta Terraza ↔ Salón */}
+            <div className="grid grid-cols-2">
+              <div className="flex flex-col items-center py-1">
+                <span className="px-2 py-0.5 bg-[#100f0d] border border-[#c49e58]/45 font-mono text-[9px] uppercase tracking-wider text-[#c49e58]">
+                  ↕ Puerta
+                </span>
+              </div>
+              <div />
             </div>
+
+            {/* Nivel 2: Salón ⇄ Bodega */}
+            <div className="grid grid-cols-[1fr_auto_1fr] items-stretch">
+              {renderRoomBox("Salón", "Hallazgo · 00:01")}
+              <div className="flex items-center justify-center px-1">
+                <span
+                  title="Puerta directa Salón ↔ Bodega"
+                  className="px-1.5 py-1 bg-[#100f0d] border border-[#c49e58]/55 font-mono text-[10px] text-[#c49e58]"
+                >
+                  ⇄
+                </span>
+              </div>
+              {renderRoomBox("Bodega", "Barricas y piedra")}
+            </div>
+
+            {/* Puerta Salón ↔ Pasillo Central */}
+            <div className="grid grid-cols-2">
+              <div className="flex justify-center py-1">
+                <span className="font-mono text-[11px] text-[#c49e58]">↕</span>
+              </div>
+              <div />
+            </div>
+
+            {/* Pasillo Central */}
+            <div className="border-y border-dashed border-[#c49e58]/35 bg-[#100f0d]/70 py-1.5 text-center">
+              <span className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#8a7f6d]">
+                Pasillo Central
+              </span>
+            </div>
+
+            {/* Puertas Pasillo ↔ Comedor y Baño/Lavadero */}
+            <div className="grid grid-cols-2">
+              <div className="flex justify-center py-1">
+                <span className="font-mono text-[11px] text-[#c49e58]">↕</span>
+              </div>
+              <div className="flex justify-center py-1">
+                <span className="font-mono text-[11px] text-[#c49e58]">↕</span>
+              </div>
+            </div>
+
+            {/* Nivel 3: Comedor | Baño / Lavadero */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {renderRoomBox("Comedor", "Kala bajo la mesa")}
+              {renderRoomBox("Baño / Lavadero", "Aseo y lavadero")}
+            </div>
+
+            {/* Puerta Comedor ↔ Cocina */}
+            <div className="grid grid-cols-2">
+              <div className="flex justify-center py-1">
+                <span className="px-2 py-0.5 bg-[#100f0d] border border-[#c49e58]/45 font-mono text-[9px] uppercase tracking-wider text-[#c49e58]">
+                  ↕ Puerta
+                </span>
+              </div>
+              <div />
+            </div>
+
+            {/* Nivel 4: Cocina */}
+            {renderRoomBox("Cocina", "Fogones y uvas")}
           </div>
 
           {/* Panel de edición rápida de la estancia seleccionada */}

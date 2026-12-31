@@ -29,13 +29,13 @@ export const STORY_CASE = {
       time: "23:45",
       title: "Dispersión por el Cortijo",
       detail:
-        "Os repartisteis entre Cocina, Comedor, Terraza, Baño y pasillos antes de las campanadas. Vuestro anfitrión se ausentó brevemente.",
+        "Os repartisteis por las distintas estancias de la casa antes de las campanadas. Vuestro anfitrión se ausentó brevemente.",
     },
     {
       time: "23:50 – 00:00",
       title: "La Franja Crítica (Los Petardos)",
       detail:
-        "Estallaron los petardos en Cómpeta mientras Kala se escondía temblando bajo la mesa del Comedor. Es la única ventana en la que pudo cometerse el crimen sin que ninguno de vosotros oyera el golpe.",
+        "Estallaron los petardos en Cómpeta mientras Kala se escondía temblando bajo la mesa del Comedor. Es la única ventana en la que pudo cometerse el crimen sin que ninguno de vosotros oyera nada sospechoso.",
       critical: true,
     },
     {
@@ -49,12 +49,12 @@ export const STORY_CASE = {
     {
       name: "Salón",
       image: "/images/rooms/salon.jpg",
-      desc: "Estancia principal donde apareció el cadáver con las doce uvas. Conecta directamente con la puerta de la Bodega y el pasillo.",
+      desc: "Estancia principal de la casa, presidida por la chimenea y los retratos antiguos. Aquí apareció el cadáver con las doce uvas.",
     },
     {
       name: "Bodega",
       image: "/images/rooms/bodega.jpg",
-      desc: "Contigua al Salón. Guarda barricas de vino dulce, trofeos de la vendimia y recuerdos antiguos de la finca.",
+      desc: "Estancia fresca de piedra y madera donde descansan las barricas, las reservas de vino y recuerdos familiares del cortijo.",
     },
     {
       name: "Comedor",
@@ -64,17 +64,17 @@ export const STORY_CASE = {
     {
       name: "Cocina",
       image: "/images/rooms/cocina.jpg",
-      desc: "Dominio de sifones, humo frío y bandejas de uvas en plena ebullición antes de medianoche.",
+      desc: "Estancia de fogones, despensa y bandejas en plena actividad antes de la medianoche.",
     },
     {
       name: "Terraza / Jardín",
       image: "/images/manor-competa.jpg",
-      desc: "Mirador abierto hacia el pueblo de Cómpeta y los fuegos artificiales de la medianoche.",
+      desc: "Mirador exterior abierto hacia las lomas de Cómpeta y los fuegos artificiales del pueblo.",
     },
     {
       name: "Baño / Lavadero",
       image: "",
-      desc: "Zona interior de servicio con lavabo, grifería y acceso discreto desde el pasillo.",
+      desc: "Zona interior de aseo y lavadero con acceso discreto desde el pasillo central.",
     },
   ],
 } as const;
