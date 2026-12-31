@@ -86,6 +86,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const notebookInitRef = useRef(false);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const actionLockRef = useRef(false);
 
   const [accSuspect, setAccSuspect] = useState("");
   const [accWeapon, setAccWeapon] = useState("");
@@ -200,7 +201,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
     mode: "view" | "victim",
     category?: string
   ) {
-    if (!player || !player.is_alive) return;
+    if (!player || !player.is_alive || actionLockRef.current) return;
     const desc =
       mode === "victim"
         ? "ver 1 pista al azar del Expediente de Víctima (1 ficha)"
@@ -208,8 +209,14 @@ export default function PlayerDashboard({ code }: { code: string }) {
 
     if (!confirm(`¿Quieres ${desc}?`)) return;
 
+    actionLockRef.current = true;
     setDrawing(true);
     setVentanillaMsg(null);
+    // Cancelar cualquier guardado pendiente de libreta para no pisar el auto-rellenado del servidor
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
     try {
       const res = await fetch("/api/player/ventanilla", {
         method: "POST",
@@ -239,12 +246,13 @@ export default function PlayerDashboard({ code }: { code: string }) {
         text: "Error de conexión al pedir la pista.",
       });
     } finally {
+      actionLockRef.current = false;
       setDrawing(false);
     }
   }
 
   async function handleUpgradeClueToBought(clueId: string) {
-    if (!player || !player.is_alive) return;
+    if (!player || !player.is_alive || actionLockRef.current) return;
     if (
       !confirm(
         `¿Aportar +1 ficha para COMPRAR y tachar ${clueId}? Pasará a tu mano y nadie más podrá sacarla.`
@@ -252,6 +260,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
     )
       return;
 
+    actionLockRef.current = true;
     setDrawing(true);
     setVentanillaMsg(null);
     try {
@@ -280,6 +289,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
         text: "Error de conexión al comprar la pista.",
       });
     } finally {
+      actionLockRef.current = false;
       setDrawing(false);
     }
   }

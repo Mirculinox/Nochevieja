@@ -112,6 +112,23 @@ export async function POST(req: NextRequest) {
           );
         }
 
+        if (mode === "buy") {
+          const { data: claimed } = await supabase
+            .from("clues")
+            .update({ is_bought: true, bought_by_player_id: playerId })
+            .eq("id", clueId)
+            .eq("is_bought", false)
+            .select("id")
+            .maybeSingle();
+
+          if (!claimed && clue.bought_by_player_id !== playerId) {
+            return NextResponse.json(
+              { error: `La pista ${clueId} ya fue comprada y tachada.` },
+              { status: 409 }
+            );
+          }
+        }
+
         const accessType = mode === "view" ? "viewed" : "owned";
 
         await supabase.from("player_clues").upsert(
@@ -123,13 +140,6 @@ export async function POST(req: NextRequest) {
           },
           { onConflict: "player_id,clue_id" }
         );
-
-        if (mode === "buy") {
-          await supabase
-            .from("clues")
-            .update({ is_bought: true, bought_by_player_id: playerId })
-            .eq("id", clueId);
-        }
 
         const autoFill = await isAutoFillOn();
         const { notebook: nbAfterGrant } = autoFill
@@ -204,6 +214,23 @@ export async function POST(req: NextRequest) {
         const chosen = pool[Math.floor(Math.random() * pool.length)];
         const accessType = mode === "buy" ? "owned" : "viewed";
 
+        if (mode === "buy") {
+          const { data: claimed } = await supabase
+            .from("clues")
+            .update({ is_bought: true, bought_by_player_id: playerId })
+            .eq("id", chosen.id)
+            .eq("is_bought", false)
+            .select("id")
+            .maybeSingle();
+
+          if (!claimed) {
+            return NextResponse.json(
+              { error: "Esa pista acaba de ser comprada por otro jugador. Reintenta." },
+              { status: 409 }
+            );
+          }
+        }
+
         await supabase.from("player_clues").upsert(
           {
             player_id: playerId,
@@ -213,13 +240,6 @@ export async function POST(req: NextRequest) {
           },
           { onConflict: "player_id,clue_id" }
         );
-
-        if (mode === "buy") {
-          await supabase
-            .from("clues")
-            .update({ is_bought: true, bought_by_player_id: playerId })
-            .eq("id", chosen.id);
-        }
 
         const autoFill = await isAutoFillOn();
         const { notebook: nbAfterCat } = autoFill

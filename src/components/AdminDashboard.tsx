@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookMarked,
@@ -35,6 +35,7 @@ export default function AdminDashboard() {
   const [adminCode, setAdminCode] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
@@ -161,6 +162,8 @@ export default function AdminDashboard() {
     payload: Record<string, unknown>,
     successMsg?: string
   ) {
+    if (busyRef.current) return null;
+    busyRef.current = true;
     setBusy(true);
     try {
       const res = await fetch("/api/admin/action", {
@@ -183,6 +186,7 @@ export default function AdminDashboard() {
       showToast("err", "Error de red ejecutando la acción.");
       return null;
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }

@@ -57,10 +57,24 @@ export async function POST(req: NextRequest) {
       submitted_at: new Date().toISOString(),
     };
 
-    await supabase
+    // Guardado atómico: solo se escribe si accusation sigue siendo NULL
+    const { data: saved } = await supabase
       .from("players")
       .update({ accusation })
-      .eq("id", player.id);
+      .eq("id", player.id)
+      .is("accusation", null)
+      .select("id")
+      .maybeSingle();
+
+    if (!saved) {
+      return NextResponse.json(
+        {
+          error:
+            "Ya entregaste tu declaración definitiva. No se puede modificar.",
+        },
+        { status: 409 }
+      );
+    }
 
     await logActivity(
       `⚖️ ${player.role_name}${

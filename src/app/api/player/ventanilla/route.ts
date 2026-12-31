@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // MODO UPGRADE: comprar y tachar (+1 ficha) una pista ya vista
+    // MODO UPGRADE: comprar y tachar (+1 ficha) una pista ya vista — ATÓMICO
     if (mode === "upgrade") {
       if (!clueId) {
         return NextResponse.json({ error: "Falta la pista." }, { status: 400 });
@@ -75,9 +75,44 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (clue.is_bought) {
+      // 1. Bloqueo atómico de la ficha (evita doble pulsación)
+      const { data: coinLock } = await supabase
+        .from("players")
+        .update({ coins: player.coins - 1 })
+        .eq("id", player.id)
+        .eq("coins", player.coins)
+        .gte("coins", 1)
+        .select("coins")
+        .maybeSingle();
+
+      if (!coinLock) {
         return NextResponse.json(
-          { error: "Otro invitado acaba de comprar y tachar esta pista antes que tú." },
+          { error: "Operación en curso. Espera un segundo y vuelve a intentarlo." },
+          { status: 409 }
+        );
+      }
+
+      // 2. Bloqueo atómico de la pista (solo 1 jugador puede comprar is_bought=false)
+      const { data: claimedClue } = await supabase
+        .from("clues")
+        .update({ is_bought: true, bought_by_player_id: player.id })
+        .eq("id", clueId)
+        .eq("is_bought", false)
+        .select("id")
+        .maybeSingle();
+
+      if (!claimedClue) {
+        // Reembolsar la ficha si otro invitado se adelantó en el mismo milisegundo
+        await supabase
+          .from("players")
+          .update({ coins: coinLock.coins + 1 })
+          .eq("id", player.id);
+
+        return NextResponse.json(
+          {
+            error:
+              "Otro invitado acaba de comprar y tachar esta pista antes que tú.",
+          },
           { status: 409 }
         );
       }
@@ -88,17 +123,6 @@ export async function POST(req: NextRequest) {
         .eq("player_id", player.id)
         .eq("clue_id", clueId);
 
-      await supabase
-        .from("clues")
-        .update({ is_bought: true, bought_by_player_id: player.id })
-        .eq("id", clueId);
-
-      const nextCoins = player.coins - 1;
-      await supabase
-        .from("players")
-        .update({ coins: nextCoins })
-        .eq("id", player.id);
-
       await logActivity(
         `🏷️ ${player.role_name} COMPRÓ y tachó la pista ${clueId} (${clue.category}) [-1 ficha extra].`
       );
@@ -108,10 +132,11 @@ export async function POST(req: NextRequest) {
         ok: true,
         upgraded: true,
         clueId,
-        coins: nextCoins,
+        coins: coinLock.coins,
       });
     }
 
+    // MODO VIEW / VICTIM: 1 ficha — ATÓMICO
     const cost = 1;
     if (player.coins < cost) {
       return NextResponse.json(
@@ -170,6 +195,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Bloqueo atómico de la ficha antes de entregar la pista (evita doble gasto)
+    const { data: coinLock } = await supabase
+      .from("players")
+      .update({ coins: player.coins - cost })
+      .eq("id", player.id)
+      .eq("coins", player.coins)
+      .gte("coins", cost)
+      .select("coins")
+      .maybeSingle();
+
+    if (!coinLock) {
+      return NextResponse.json(
+        { error: "Ya hay una petición en curso. Espera un segundo." },
+        { status: 409 }
+      );
+    }
+
     const chosen = pool[Math.floor(Math.random() * pool.length)];
     const accessType = "viewed";
 
@@ -193,15 +235,13 @@ export async function POST(req: NextRequest) {
     const { notebook: updatedNotebook, changesCount } = autoFillEnabled
       ? applyCluesToNotebook(player.notebook, [chosen.id])
       : { notebook: player.notebook, changesCount: 0 };
-    const nextCoins = player.coins - cost;
 
-    await supabase
-      .from("players")
-      .update({
-        coins: nextCoins,
-        ...(autoFillEnabled ? { notebook: updatedNotebook } : {}),
-      })
-      .eq("id", player.id);
+    if (autoFillEnabled && changesCount > 0) {
+      await supabase
+        .from("players")
+        .update({ notebook: updatedNotebook })
+        .eq("id", player.id);
+    }
 
     const label =
       mode === "victim"
@@ -223,7 +263,7 @@ export async function POST(req: NextRequest) {
         is_bought: false,
         access_type: accessType,
       },
-      coins: nextCoins,
+      coins: coinLock.coins,
       notebook: updatedNotebook,
       autoApplied: changesCount,
     });
