@@ -53,7 +53,11 @@ export default function AdminDashboard() {
   const [selectedPlayerId, setSelectedPlayerId] = useState<number>(1);
   const [ventanillaMode, setVentanillaMode] = useState<"view" | "buy">("view");
   const [deductCoins, setDeductCoins] = useState(true);
-  const [clueCategoryFilter, setClueCategoryFilter] = useState<string>("Arma");
+  const [clueStatusFilter, setClueStatusFilter] = useState<
+    "all" | "bought" | "free" | "initial"
+  >("all");
+  const [clueCategoryFilter, setClueCategoryFilter] = useState<string>("Todas");
+  const [showSecretsGuide, setShowSecretsGuide] = useState(false);
 
   const [nameDrafts, setNameDrafts] = useState<Record<number, string>>({});
 
@@ -195,6 +199,10 @@ export default function AdminDashboard() {
   }
 
   const victimFolderCount = clues.filter((c) => c.in_victim_folder).length;
+  const ventanillaClues = clues.filter((c) => c.source === "ventanilla");
+  const boughtCount = ventanillaClues.filter((c) => c.is_bought).length;
+  const freeCount = ventanillaClues.length - boughtCount;
+  const aliveCount = players.filter((p) => p.is_alive).length;
 
   // Mapa rápido: clueId -> lista de jugadores que la tienen en mano o la han visto
   const clueHoldersMap = new Map<
@@ -284,7 +292,43 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <main className="max-w-2xl mx-auto px-5 pt-5 space-y-6">
+      <main className="max-w-2xl mx-auto px-5 pt-4 space-y-5">
+        {/* Resumen de situación de un solo vistazo */}
+        <section className="grid grid-cols-4 border-y hairline py-3 text-center">
+          <div>
+            <p className="font-mono text-base font-semibold text-[#efe6d5]">
+              {aliveCount}/{players.length}
+            </p>
+            <p className="font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d]">
+              Vivos
+            </p>
+          </div>
+          <div className="border-l hairline">
+            <p className="font-mono text-base font-semibold text-[#e07a84]">
+              {boughtCount}/{ventanillaClues.length}
+            </p>
+            <p className="font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d]">
+              Compradas
+            </p>
+          </div>
+          <div className="border-l hairline">
+            <p className="font-mono text-base font-semibold text-[#c49e58]">
+              {freeCount}
+            </p>
+            <p className="font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d]">
+              Libres
+            </p>
+          </div>
+          <div className="border-l hairline">
+            <p className="font-mono text-base font-semibold text-[#efe6d5]">
+              {scoredAccusations.length}/{aliveCount}
+            </p>
+            <p className="font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d]">
+              Votos
+            </p>
+          </div>
+        </section>
+
         {/* Barra de estado global */}
         <section className="space-y-3 pb-5 border-b hairline">
           <div className="flex flex-wrap gap-2">
@@ -509,7 +553,44 @@ export default function AdminDashboard() {
         {/* TAB 1: INVITADOS */}
         {/* ============================================================ */}
         {activeTab === "jugadores" && (
-          <div className="divide-y hairline">
+          <div className="space-y-4">
+            {/* Guía rápida de Secretos para los árbitros */}
+            <section className="bg-[#161412] border hairline p-3.5 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setShowSecretsGuide((v) => !v)}
+                className="w-full flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c49e58]">
+                    Chuleta de Secretos (Para validar robos)
+                  </p>
+                  <p className="text-[11px] text-[#a69a86] mt-0.5">
+                    Si un jugador acierta el secreto de otro (1 ficha), súmale
+                    +1 en «Sec. ganados» y pásale 1 pista del otro.
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] uppercase text-[#c49e58] shrink-0 ml-2">
+                  {showSecretsGuide ? "Ocultar" : "Ver 10"}
+                </span>
+              </button>
+
+              {showSecretsGuide && (
+                <div className="divide-y hairline border-t hairline pt-1">
+                  {players.map((p) => (
+                    <div key={p.id} className="py-2 text-xs">
+                      <span className="font-serif font-semibold text-[#efe6d5]">
+                        {p.role_name}
+                        {p.player_real_name ? ` (${p.player_real_name})` : ""}:{" "}
+                      </span>
+                      <span className="text-[#bfb39e]">{p.secret}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <div className="divide-y hairline">
             {players.map((p) => {
               const expanded = expandedPlayerId === p.id;
               const abilityUsed =
@@ -627,8 +708,11 @@ export default function AdminDashboard() {
                     </div>
 
                     <div className="bg-[#161412] border hairline py-2 px-1">
-                      <span className="block font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d] mb-1">
-                        Secretos
+                      <span
+                        className="block font-mono text-[9px] uppercase tracking-wider text-[#8a7f6d] mb-1"
+                        title="Secretos ajenos descubiertos y validados (1er criterio de desempate)"
+                      >
+                        Sec. ganados
                       </span>
                       <div className="flex items-center justify-center gap-2">
                         <button
@@ -829,6 +913,7 @@ export default function AdminDashboard() {
                 </article>
               );
             })}
+            </div>
           </div>
         )}
 
@@ -1042,65 +1127,109 @@ export default function AdminDashboard() {
               )}
             </section>
 
-            {/* Lista Maestra manual */}
+            {/* Lista Maestra de un solo vistazo (Compradas / Libres / Quién la tiene) */}
             <section className="space-y-3">
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
-                Lista Maestra (Manual / Editar)
-              </h3>
-
-              <div className="flex flex-wrap gap-2 border-b hairline pb-2">
-                {["Arma", "Sitio", "Móvil", "Sospechoso", "Caso", "Secreto"].map(
-                  (cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setClueCategoryFilter(cat)}
-                      className={`px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider border cursor-pointer ${
-                        clueCategoryFilter === cat
-                          ? "bg-[#c49e58] text-[#100f0d] border-[#c49e58]"
-                          : "border hairline text-[#8a7f6d]"
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  )
-                )}
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                  Estado de Todas las Pistas
+                </h3>
+                <span className="font-mono text-[10px] text-[#8a7f6d]">
+                  {boughtCount} compradas · {freeCount} libres
+                </span>
               </div>
+
+              {/* Filtro principal: Todas / Compradas / Libres / Iniciales */}
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  [
+                    { id: "all", label: `Ventanilla (${ventanillaClues.length})` },
+                    { id: "bought", label: `Compradas (${boughtCount})` },
+                    { id: "free", label: `Libres (${freeCount})` },
+                    { id: "initial", label: "Iniciales (20)" },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setClueStatusFilter(st.id)}
+                    className={`py-2 px-1 font-mono text-[9px] uppercase tracking-wider border text-center cursor-pointer ${
+                      clueStatusFilter === st.id
+                        ? "bg-[#c49e58] text-[#100f0d] border-[#c49e58] font-semibold"
+                        : "border hairline text-[#a69a86]"
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Filtro secundario por categoría */}
+              {clueStatusFilter !== "initial" && (
+                <div className="flex flex-wrap gap-1.5 border-b hairline pb-2.5">
+                  {["Todas", "Arma", "Sitio", "Móvil", "Sospechoso"].map(
+                    (cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setClueCategoryFilter(cat)}
+                        className={`px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider border cursor-pointer ${
+                          clueCategoryFilter === cat
+                            ? "border-[#c49e58] text-[#c49e58]"
+                            : "border hairline text-[#6f6658]"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    )
+                  )}
+                </div>
+              )}
 
               <div className="divide-y hairline">
                 {clues
-                  .filter((c) => c.category === clueCategoryFilter)
+                  .filter((c) => {
+                    if (clueStatusFilter === "initial") {
+                      return c.source === "initial";
+                    }
+                    if (c.source !== "ventanilla") return false;
+                    if (clueStatusFilter === "bought" && !c.is_bought)
+                      return false;
+                    if (clueStatusFilter === "free" && c.is_bought)
+                      return false;
+                    if (
+                      clueCategoryFilter !== "Todas" &&
+                      c.category !== clueCategoryFilter
+                    )
+                      return false;
+                    return true;
+                  })
                   .map((c) => {
                     const holders = clueHoldersMap.get(c.id) || [];
+                    const ownedHolders = holders.filter(
+                      (h) => h.access_type === "owned"
+                    );
+                    const viewedHolders = holders.filter(
+                      (h) => h.access_type === "viewed"
+                    );
                     const buyer = c.bought_by_player_id
                       ? players.find((p) => p.id === c.bought_by_player_id)
                       : null;
                     const isClueExpanded = expandedClueId === c.id;
 
+                    const shortLabel = (p: PlayerData) =>
+                      p.player_real_name || p.role_name.split(" ")[0];
+
                     return (
-                      <div
-                        key={c.id}
-                        className={`py-4 space-y-2.5 text-xs ${
-                          c.is_bought ? "opacity-75" : ""
-                        }`}
-                      >
+                      <div key={c.id} className="py-4 space-y-2.5 text-xs">
+                        {/* Cabecera clara: ID + Categoría + Estado COMPRADA / LIBRE */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 flex-wrap font-mono text-[10px] uppercase tracking-wider">
                             <span className="text-[#c49e58] font-semibold">
                               {c.id}
                             </span>
-                            <span className="text-[#8a7f6d]">
-                              {c.is_humo ? "Humo" : "Real"}
-                            </span>
-                            {c.is_bought && (
-                              <span className="text-[#e07a84]">
-                                · Tachada
-                                {buyer
-                                  ? ` (${
-                                      buyer.player_real_name ||
-                                      buyer.role_name.split(" ")[0]
-                                    })`
-                                  : ""}
-                              </span>
+                            <span className="text-[#a69a86]">{c.category}</span>
+                            {c.is_humo && (
+                              <span className="text-[#d9a441]">· Humo</span>
                             )}
                             {c.in_victim_folder && (
                               <span className="text-[#e07a84]">
@@ -1109,39 +1238,59 @@ export default function AdminDashboard() {
                             )}
                           </div>
 
-                          {/* Avatares de quién la tiene o la ha visto */}
-                          {holders.length > 0 && (
-                            <div className="flex items-center -space-x-1.5 shrink-0">
-                              {holders.map((h) => (
-                                <img
-                                  key={h.player.id}
-                                  src={`/images/characters/${h.player.id}.jpg`}
-                                  alt={h.player.role_name}
-                                  title={`${h.player.role_name} (${
-                                    h.access_type === "owned"
-                                      ? "En mano"
-                                      : "Vista"
-                                  })`}
-                                  className={`w-6 h-6 rounded-full object-cover bg-[#100f0d] ${
-                                    h.access_type === "owned"
-                                      ? "border-2 border-[#c49e58]"
-                                      : "border border-[#6f6658] opacity-65"
-                                  }`}
-                                />
-                              ))}
-                            </div>
-                          )}
+                          {c.source === "ventanilla" &&
+                            (c.is_bought ? (
+                              <span className="px-2 py-0.5 bg-[#7c1d26]/40 border border-[#8f2430] font-mono text-[9px] uppercase tracking-wider text-[#f0b4ba] shrink-0">
+                                Comprada · {buyer ? shortLabel(buyer) : "Sí"}
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 border hairline font-mono text-[9px] uppercase tracking-wider text-[#a69a86] shrink-0">
+                                Libre
+                              </span>
+                            ))}
                         </div>
 
                         <p
                           className={`text-sm leading-relaxed ${
                             c.is_bought
-                              ? "line-through text-[#8a7f6d]"
+                              ? "line-through text-[#7a7060]"
                               : "text-[#efe6d5]"
                           }`}
                         >
                           {c.text}
                         </p>
+
+                        {/* Resumen directo de QUIÉN la tiene / QUIÉN la vio (sin abrir nada) */}
+                        <div className="bg-[#141210] border hairline px-3 py-2 space-y-1 text-[11px]">
+                          {holders.length === 0 ? (
+                            <p className="text-[#6f6658] font-mono text-[10px]">
+                              Nadie la tiene ni la ha visto aún.
+                            </p>
+                          ) : (
+                            <>
+                              {ownedHolders.length > 0 && (
+                                <p className="text-[#efe6d5]">
+                                  <span className="font-mono text-[10px] uppercase text-[#c49e58] mr-1.5">
+                                    En mano:
+                                  </span>
+                                  {ownedHolders
+                                    .map((h) => shortLabel(h.player))
+                                    .join(", ")}
+                                </p>
+                              )}
+                              {viewedHolders.length > 0 && (
+                                <p className="text-[#a69a86]">
+                                  <span className="font-mono text-[10px] uppercase text-[#8a7f6d] mr-1.5">
+                                    Solo vista:
+                                  </span>
+                                  {viewedHolders
+                                    .map((h) => shortLabel(h.player))
+                                    .join(", ")}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
 
                         {editingClueId === c.id && (
                           <div className="space-y-2 pt-2">
