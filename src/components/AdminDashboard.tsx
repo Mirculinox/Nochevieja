@@ -1816,26 +1816,28 @@ export default function AdminDashboard() {
                 Reiniciar Partida a Cero
               </h3>
               <p className="text-xs text-[#a69a86] leading-relaxed">
-                Devuelve la partida al Día 1 con 5 fichas, todos vivos, pistas
-                iniciales restauradas y libretas vacías (conserva los nombres
-                reales de los amigos).
+                Devuelve la partida al Día 1 con 4 fichas, todos vivos, pistas
+                iniciales restauradas, nombres borrados y libretas vacías.
               </p>
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => {
+                onClick={async () => {
                   if (
                     confirm(
                       "¿Seguro que quieres REINICIAR TODA LA PARTIDA a cero?"
                     ) &&
                     confirm(
-                      "Confirmación final: se borrarán libretas, votos y pistas compradas."
+                      "Confirmación final: se borrarán nombres, libretas, declaraciones y pistas compradas."
                     )
                   ) {
-                    runAction(
+                    const res = await runAction(
                       { action: "reset_game" },
                       "Partida reiniciada a cero."
                     );
+                    if (res?.ok) {
+                      setNameDrafts({});
+                    }
                   }
                 }}
                 className="w-full py-3 bg-[#7c1d26] hover:bg-[#8f2430] text-[#efe6d5] font-mono text-xs uppercase tracking-wider cursor-pointer"

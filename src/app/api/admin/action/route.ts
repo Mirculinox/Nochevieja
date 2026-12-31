@@ -842,10 +842,11 @@ export async function POST(req: NextRequest) {
         ];
         await supabase.from("player_clues").insert(initialAssignments);
 
-        // 4. Reset players (keeping player_real_name so you don't have to retype friends' names!)
+        // 4. Reset players completely (including test real names)
         await supabase
           .from("players")
           .update({
+            player_real_name: "",
             coins: 4,
             ability_used_day1: false,
             ability_used_day2: false,
