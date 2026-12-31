@@ -29,6 +29,7 @@ import { STORY_CASE } from "@/lib/story-data";
 import { applyCluesToNotebook } from "@/lib/clue-deductions";
 import DeductionNotebook from "@/components/DeductionNotebook";
 import PlayerManualModal from "@/components/PlayerManualModal";
+import ThemeToggle from "@/components/ThemeToggle";
 import type {
   GameState,
   NotebookData,
@@ -489,6 +490,8 @@ export default function PlayerDashboard({ code }: { code: string }) {
               <BookMarked className="w-3.5 h-3.5" />
               Manual
             </button>
+
+            <ThemeToggle />
 
             <button
               onClick={() => fetchPlayerState(true)}

@@ -42,3 +42,128 @@ textarea {
 .safe-bottom {
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
+
+/* ============================================================================
+   MODO DÍA (Pergamino antiguo / tinta espresso — ideal al sol en la terraza)
+   ============================================================================ */
+html.theme-day body {
+  background-color: #f5efe2;
+  color: #1f1914;
+}
+
+html.theme-day .hairline {
+  border-color: rgba(112, 84, 42, 0.22) !important;
+}
+
+html.theme-day .portrait-frame {
+  border-color: rgba(138, 101, 35, 0.45);
+  box-shadow: 0 8px 20px -10px rgba(45, 32, 16, 0.28);
+}
+
+/* Fondos principales */
+html.theme-day [class*="bg-[#100f0d]"],
+html.theme-day [class*="bg-[#11100e]"] {
+  background-color: #f5efe2 !important;
+}
+
+html.theme-day [class*="bg-[#100f0d]/95"] {
+  background-color: rgba(245, 239, 226, 0.96) !important;
+}
+
+html.theme-day [class*="bg-[#100f0d]/70"] {
+  background-color: rgba(235, 225, 206, 0.85) !important;
+}
+
+html.theme-day [class*="bg-[#12110f]"],
+html.theme-day [class*="bg-[#141210]"],
+html.theme-day [class*="bg-[#161412]"],
+html.theme-day [class*="bg-[#171512]"],
+html.theme-day [class*="bg-[#181613]"] {
+  background-color: #ebe2d0 !important;
+}
+
+html.theme-day [class*="bg-[#1a1712]"],
+html.theme-day [class*="bg-[#1a1814]"],
+html.theme-day [class*="bg-[#1b1711]"],
+html.theme-day [class*="bg-[#1c1915]"],
+html.theme-day [class*="bg-[#1e1b17]"],
+html.theme-day [class*="bg-[#221e18]"],
+html.theme-day [class*="bg-[#231f1a]"] {
+  background-color: #e2d6bf !important;
+}
+
+html.theme-day [class*="bg-[#261316]"],
+html.theme-day [class*="bg-[#261114]"] {
+  background-color: #f2dce0 !important;
+}
+
+html.theme-day [class*="bg-[#7c1d26]/18"],
+html.theme-day [class*="bg-[#7c1d26]/20"],
+html.theme-day [class*="bg-[#7c1d26]/40"] {
+  background-color: rgba(143, 36, 48, 0.12) !important;
+}
+
+html.theme-day [class*="from-[#100f0d]"] {
+  --tw-gradient-from: #f5efe2 !important;
+}
+
+/* Textos oscuros sobre papel */
+html.theme-day [class*="text-[#efe6d5]"] {
+  color: #1f1914 !important;
+}
+
+html.theme-day [class*="text-[#d9cebc]"],
+html.theme-day [class*="text-[#d4c9b6]"],
+html.theme-day [class*="text-[#cfc3ae]"],
+html.theme-day [class*="text-[#bfb39e]"] {
+  color: #3a3026 !important;
+}
+
+html.theme-day [class*="text-[#a69a86]"],
+html.theme-day [class*="text-[#8a7f6d]"],
+html.theme-day [class*="text-[#7a7060]"] {
+  color: #5c4f41 !important;
+}
+
+html.theme-day [class*="text-[#6f6658]"],
+html.theme-day [class*="text-[#574f43]"],
+html.theme-day [class*="text-[#4a4338]"] {
+  color: #786a5a !important;
+}
+
+/* Acentos latón y carmesí con alto contraste en claro */
+html.theme-day [class*="text-[#c49e58]"] {
+  color: #87601a !important;
+}
+
+html.theme-day [class*="text-[#e07a84]"],
+html.theme-day [class*="text-[#e68a93]"],
+html.theme-day [class*="text-[#f0b4ba]"],
+html.theme-day [class*="text-[#f0d8db]"],
+html.theme-day [class*="text-[#f0d0d4]"] {
+  color: #8b1e2d !important;
+}
+
+/* Botones sólidos dorados y carmesí conservan texto marfil legible */
+html.theme-day [class*="bg-[#c49e58]"]:not([class*="bg-[#c49e58]/"]) {
+  background-color: #936a20 !important;
+  color: #faf5eb !important;
+}
+
+html.theme-day [class*="bg-[#7c1d26]"]:not([class*="bg-[#7c1d26]/"]) {
+  background-color: #8b1e2d !important;
+  color: #faf5eb !important;
+}
+
+html.theme-day [class*="border-[#2f2921]"],
+html.theme-day [class*="border-[#332c23]"],
+html.theme-day [class*="border-[#2c261e]"],
+html.theme-day [class*="border-[#26211b]"] {
+  border-color: rgba(112, 84, 42, 0.25) !important;
+}
+
+html.theme-day input::placeholder,
+html.theme-day textarea::placeholder {
+  color: #8f816f !important;
+}
+

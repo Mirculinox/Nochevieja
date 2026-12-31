@@ -21,6 +21,7 @@ import {
 import { getSupabaseBrowser } from "@/lib/supabase-client";
 import { SOLUTION, VENTANILLA_CATEGORIES } from "@/lib/game-data";
 import PlayerManualModal from "@/components/PlayerManualModal";
+import ThemeToggle from "@/components/ThemeToggle";
 import type {
   ActivityLogItem,
   ClueItem,
@@ -277,6 +278,7 @@ export default function AdminDashboard() {
               <BookMarked className="w-3.5 h-3.5" />
               Manual
             </button>
+            <ThemeToggle />
             <button
               onClick={() => fetchAdminState(adminCode, true)}
               className="p-2 text-[#a69a86] hover:text-[#efe6d5] cursor-pointer"

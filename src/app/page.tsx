@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function HomePage() {
   const router = useRouter();
@@ -60,6 +61,9 @@ export default function HomePage() {
     <main className="min-h-screen flex flex-col bg-[#100f0d]">
       {/* Ilustración de cabecera del Cortijo */}
       <div className="relative w-full h-56 sm:h-72 overflow-hidden">
+        <div className="absolute top-3 right-3 z-20 bg-[#100f0d]/70 border hairline px-1 py-0.5">
+          <ThemeToggle />
+        </div>
         <img
           src="/images/manor-competa.jpg"
           alt="Cortijo La Viña de las Estrellas en Cómpeta"
