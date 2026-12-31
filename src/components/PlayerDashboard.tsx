@@ -63,8 +63,14 @@ export default function PlayerDashboard({ code }: { code: string }) {
 
   // Self-service ventanilla state
   const [showVentanilla, setShowVentanilla] = useState(false);
-  const [drawMode, setDrawMode] = useState<"view" | "buy">("view");
   const [drawing, setDrawing] = useState(false);
+  const [revealedClue, setRevealedClue] = useState<{
+    id: string;
+    source: string;
+    category: string;
+    text: string;
+    autoApplied: number;
+  } | null>(null);
   const [ventanillaMsg, setVentanillaMsg] = useState<{
     type: "ok" | "err";
     text: string;
@@ -185,17 +191,14 @@ export default function PlayerDashboard({ code }: { code: string }) {
   }
 
   async function handleDrawVentanilla(
-    mode: "view" | "buy" | "victim",
+    mode: "view" | "victim",
     category?: string
   ) {
     if (!player || !player.is_alive) return;
-    const cost = mode === "buy" ? 2 : 1;
     const desc =
       mode === "victim"
         ? "ver 1 pista al azar del Expediente de Víctima (1 ficha)"
-        : mode === "buy"
-        ? `COMPRAR y tachar 1 pista de ${category} (2 fichas)`
-        : `VER 1 pista de ${category} (1 ficha)`;
+        : `ver 1 pista al azar de ${category} (1 ficha)`;
 
     if (!confirm(`¿Quieres ${desc}?`)) return;
 
@@ -215,13 +218,12 @@ export default function PlayerDashboard({ code }: { code: string }) {
         });
       } else {
         if (data.notebook) setNotebook(data.notebook);
-        setVentanillaMsg({
-          type: "ok",
-          text: `Recibida ${data.clue.id} (${data.clue.category})${
-            data.autoApplied > 0
-              ? " · Libreta y plano actualizados automáticamente."
-              : "."
-          }`,
+        setRevealedClue({
+          id: data.clue.id,
+          source: data.clue.source,
+          category: data.clue.category,
+          text: data.clue.text,
+          autoApplied: data.autoApplied || 0,
         });
         await fetchPlayerState(true);
       }
@@ -229,6 +231,47 @@ export default function PlayerDashboard({ code }: { code: string }) {
       setVentanillaMsg({
         type: "err",
         text: "Error de conexión al pedir la pista.",
+      });
+    } finally {
+      setDrawing(false);
+    }
+  }
+
+  async function handleUpgradeClueToBought(clueId: string) {
+    if (!player || !player.is_alive) return;
+    if (
+      !confirm(
+        `¿Aportar +1 ficha para COMPRAR y tachar ${clueId}? Pasará a tu mano y nadie más podrá sacarla.`
+      )
+    )
+      return;
+
+    setDrawing(true);
+    setVentanillaMsg(null);
+    try {
+      const res = await fetch("/api/player/ventanilla", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, mode: "upgrade", clueId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setVentanillaMsg({
+          type: "err",
+          text: data.error || "No se pudo comprar la pista.",
+        });
+      } else {
+        setRevealedClue(null);
+        setVentanillaMsg({
+          type: "ok",
+          text: `Has comprado y tachado ${clueId}. Ahora es tuya en mano y nadie más podrá sacarla.`,
+        });
+        await fetchPlayerState(true);
+      }
+    } catch {
+      setVentanillaMsg({
+        type: "err",
+        text: "Error de conexión al comprar la pista.",
       });
     } finally {
       setDrawing(false);
@@ -788,7 +831,7 @@ export default function PlayerDashboard({ code }: { code: string }) {
         {/* ============================================================ */}
         {activeTab === "pistas" && (
           <div className="space-y-5 pb-4">
-            {/* Ventanilla automática (autoservicio del jugador) */}
+            {/* Ventanilla automática: solo Ver pista (1 ficha) y luego decidir si Comprar (+1 ficha) */}
             {player.is_alive && (
               <section className="bg-[#161412] border hairline p-4 space-y-3">
                 <button
@@ -798,10 +841,10 @@ export default function PlayerDashboard({ code }: { code: string }) {
                 >
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#c49e58]">
-                      Ventanilla Automática
+                      Ventanilla · 1 ficha
                     </p>
                     <p className="font-serif text-base font-semibold text-[#efe6d5]">
-                      Pedir una pista al azar ({player.coins} fichas)
+                      Ver una pista al azar ({player.coins} fichas)
                     </p>
                   </div>
                   <span className="font-mono text-[10px] uppercase text-[#a69a86]">
@@ -811,48 +854,30 @@ export default function PlayerDashboard({ code }: { code: string }) {
 
                 {showVentanilla && (
                   <div className="space-y-3 pt-2 border-t hairline">
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDrawMode("view")}
-                        className={`py-2 font-mono text-[10px] uppercase tracking-wider border cursor-pointer ${
-                          drawMode === "view"
-                            ? "bg-[#c49e58] text-[#100f0d] border-[#c49e58] font-semibold"
-                            : "border hairline text-[#a69a86]"
-                        }`}
-                      >
-                        Ver (1 ficha)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDrawMode("buy")}
-                        className={`py-2 font-mono text-[10px] uppercase tracking-wider border cursor-pointer ${
-                          drawMode === "buy"
-                            ? "bg-[#7c1d26] text-[#efe6d5] border-[#8f2430] font-semibold"
-                            : "border hairline text-[#a69a86]"
-                        }`}
-                      >
-                        Comprar y Tachar (2)
-                      </button>
-                    </div>
+                    <p className="text-[11px] text-[#a69a86] leading-relaxed">
+                      Elige una categoría para ver 1 pista por{" "}
+                      <strong className="text-[#efe6d5]">1 ficha</strong>. Al
+                      leerla podrás decidir si la dejas libre o aportas{" "}
+                      <strong className="text-[#c49e58]">+1 ficha</strong>{" "}
+                      para comprarla y tacharla.
+                    </p>
 
                     <div className="grid grid-cols-2 gap-2">
                       {VENTANILLA_CATEGORIES.map((cat) => {
                         const avail = availableByCategory[cat] ?? 0;
-                        const cost = drawMode === "buy" ? 2 : 1;
                         return (
                           <button
                             key={cat}
                             type="button"
-                            disabled={drawing || avail === 0 || player.coins < cost}
-                            onClick={() => handleDrawVentanilla(drawMode, cat)}
+                            disabled={drawing || avail === 0 || player.coins < 1}
+                            onClick={() => handleDrawVentanilla("view", cat)}
                             className="bg-[#100f0d] hover:bg-[#1c1915] border hairline p-3 text-left transition disabled:opacity-35 cursor-pointer"
                           >
                             <p className="font-serif text-base font-semibold text-[#efe6d5]">
                               {cat}
                             </p>
                             <p className="font-mono text-[10px] text-[#c49e58] mt-0.5">
-                              {avail} nuevas disp.
+                              {avail} disp. · 1 ficha
                             </p>
                           </button>
                         );
@@ -869,6 +894,53 @@ export default function PlayerDashboard({ code }: { code: string }) {
                         Ver Expediente de Víctima ({victimCluesCount} nuevas · 1 ficha)
                       </button>
                     )}
+                  </div>
+                )}
+
+                {/* Cuadro de pista recién revelada: Solo ver vs Comprar (+1 ficha) */}
+                {revealedClue && (
+                  <div className="bg-[#100f0d] border border-[#c49e58]/70 p-4 space-y-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-[#c49e58]">
+                        {revealedClue.id} · {revealedClue.category}
+                      </span>
+                      <span className="font-mono text-[9px] uppercase tracking-wider text-[#a69a86]">
+                        Recién revelada
+                      </span>
+                    </div>
+
+                    <p className="font-serif text-lg text-[#efe6d5] leading-snug">
+                      {revealedClue.text}
+                    </p>
+
+                    {revealedClue.autoApplied > 0 && (
+                      <p className="font-mono text-[10px] text-[#a69a86]">
+                        Libreta y plano actualizados automáticamente.
+                      </p>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setRevealedClue(null)}
+                        className="py-2.5 px-3 border hairline font-mono text-[10px] uppercase tracking-wider text-[#a69a86] hover:text-[#efe6d5] cursor-pointer"
+                      >
+                        Solo ver (dejar libre)
+                      </button>
+
+                      {revealedClue.source === "ventanilla" && (
+                        <button
+                          type="button"
+                          disabled={drawing || player.coins < 1}
+                          onClick={() =>
+                            handleUpgradeClueToBought(revealedClue.id)
+                          }
+                          className="py-2.5 px-3 bg-[#7c1d26] hover:bg-[#8f2430] border border-[#8f2430] font-mono text-[10px] uppercase tracking-wider text-[#efe6d5] font-semibold disabled:opacity-35 cursor-pointer"
+                        >
+                          Comprar y tachar (+1 ficha)
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -939,6 +1011,19 @@ export default function PlayerDashboard({ code }: { code: string }) {
                     <p className="text-sm text-[#efe6d5] leading-relaxed">
                       {clue.text}
                     </p>
+                    {player.is_alive &&
+                      clue.access_type === "viewed" &&
+                      clue.source === "ventanilla" &&
+                      !clue.is_bought && (
+                        <button
+                          type="button"
+                          disabled={drawing || player.coins < 1}
+                          onClick={() => handleUpgradeClueToBought(clue.id)}
+                          className="mt-1 px-2.5 py-1.5 border border-[#8f2430]/60 font-mono text-[10px] uppercase tracking-wider text-[#e07a84] hover:bg-[#7c1d26]/20 disabled:opacity-35 cursor-pointer"
+                        >
+                          Comprar y tachar (+1 ficha)
+                        </button>
+                      )}
                   </article>
                 ))}
               </div>

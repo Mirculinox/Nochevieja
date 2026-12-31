@@ -10,8 +10,9 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const code = String(body?.code || "").trim().toUpperCase();
-    const mode = String(body?.mode || "view") as "view" | "buy" | "victim";
+    const mode = String(body?.mode || "view") as "view" | "upgrade" | "victim";
     const category = String(body?.category || "");
+    const clueId = String(body?.clueId || "");
 
     if (!code) {
       return NextResponse.json({ error: "Falta tu código." }, { status: 400 });
@@ -33,16 +34,89 @@ export async function POST(req: NextRequest) {
 
     if (!player.is_alive) {
       return NextResponse.json(
-        { error: "Los invitados eliminados no pueden pedir pistas." },
+        { error: "Los invitados eliminados no pueden usar la ventanilla." },
         { status: 403 }
       );
     }
 
-    const cost = mode === "buy" ? 2 : 1;
+    // MODO UPGRADE: comprar y tachar (+1 ficha) una pista ya vista
+    if (mode === "upgrade") {
+      if (!clueId) {
+        return NextResponse.json({ error: "Falta la pista." }, { status: 400 });
+      }
+      if (player.coins < 1) {
+        return NextResponse.json(
+          { error: "Necesitas 1 ficha extra para comprar y tachar esta pista." },
+          { status: 400 }
+        );
+      }
+
+      const [{ data: clue }, { data: rel }] = await Promise.all([
+        supabase.from("clues").select("*").eq("id", clueId).single(),
+        supabase
+          .from("player_clues")
+          .select("*")
+          .eq("player_id", player.id)
+          .eq("clue_id", clueId)
+          .maybeSingle(),
+      ]);
+
+      if (!clue || !rel) {
+        return NextResponse.json(
+          { error: "Primero debes haber visto esta pista." },
+          { status: 400 }
+        );
+      }
+
+      if (clue.source !== "ventanilla") {
+        return NextResponse.json(
+          { error: "Solo se pueden comprar y tachar pistas de ventanilla." },
+          { status: 400 }
+        );
+      }
+
+      if (clue.is_bought) {
+        return NextResponse.json(
+          { error: "Otro invitado acaba de comprar y tachar esta pista antes que tú." },
+          { status: 409 }
+        );
+      }
+
+      await supabase
+        .from("player_clues")
+        .update({ access_type: "owned" })
+        .eq("player_id", player.id)
+        .eq("clue_id", clueId);
+
+      await supabase
+        .from("clues")
+        .update({ is_bought: true, bought_by_player_id: player.id })
+        .eq("id", clueId);
+
+      const nextCoins = player.coins - 1;
+      await supabase
+        .from("players")
+        .update({ coins: nextCoins })
+        .eq("id", player.id);
+
+      await logActivity(
+        `🏷️ ${player.role_name} COMPRÓ y tachó la pista ${clueId} (${clue.category}) [-1 ficha extra].`
+      );
+      await bumpGameState();
+
+      return NextResponse.json({
+        ok: true,
+        upgraded: true,
+        clueId,
+        coins: nextCoins,
+      });
+    }
+
+    const cost = 1;
     if (player.coins < cost) {
       return NextResponse.json(
         {
-          error: `No tienes suficientes fichas (tienes ${player.coins}, cuesta ${cost}).`,
+          error: `No tienes suficientes fichas (tienes ${player.coins}, cuesta 1).`,
         },
         { status: 400 }
       );
@@ -97,7 +171,7 @@ export async function POST(req: NextRequest) {
     }
 
     const chosen = pool[Math.floor(Math.random() * pool.length)];
-    const accessType = mode === "buy" ? "owned" : "viewed";
+    const accessType = "viewed";
 
     await supabase.from("player_clues").upsert(
       {
@@ -108,13 +182,6 @@ export async function POST(req: NextRequest) {
       },
       { onConflict: "player_id,clue_id" }
     );
-
-    if (mode === "buy") {
-      await supabase
-        .from("clues")
-        .update({ is_bought: true, bought_by_player_id: player.id })
-        .eq("id", chosen.id);
-    }
 
     const { notebook: updatedNotebook, changesCount } = applyCluesToNotebook(
       player.notebook,
@@ -128,14 +195,12 @@ export async function POST(req: NextRequest) {
       .eq("id", player.id);
 
     const label =
-      mode === "buy"
-        ? `COMPRÓ y tachó en ${category}`
-        : mode === "victim"
+      mode === "victim"
         ? "consultó el Expediente de Víctima"
         : `VIO en ${category}`;
 
     await logActivity(
-      `📱 ${player.role_name} ${label} → ${chosen.id} [-${cost} ficha(s)].`
+      `📱 ${player.role_name} ${label} → ${chosen.id} [-1 ficha].`
     );
     await bumpGameState();
 
@@ -146,6 +211,7 @@ export async function POST(req: NextRequest) {
         source: chosen.source,
         category: chosen.category,
         text: chosen.text,
+        is_bought: false,
         access_type: accessType,
       },
       coins: nextCoins,

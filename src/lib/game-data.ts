@@ -56,12 +56,12 @@ export const ACTIONS_REFERENCE = [
   {
     name: "Ver pista en ventanilla",
     cost: "1 ficha",
-    desc: "Pídela directamente desde tu pestaña Pistas: eliges 1 categoría y recibes 1 pista al azar. Sigue libre para otros.",
+    desc: "Eliges 1 categoría desde tu pestaña Pistas y lees 1 pista al azar. Al verla, decides si la dejas libre o pagas +1 ficha para comprarla y tacharla.",
   },
   {
-    name: "Comprar pista en ventanilla",
-    cost: "2 fichas",
-    desc: "Pídela desde tu pestaña Pistas: pasa a tu mano y se tacha de la lista (nadie más podrá sacarla).",
+    name: "Comprar y tachar pista vista",
+    cost: "+1 ficha",
+    desc: "Tras ver una pista de ventanilla, puedes aportar 1 ficha más para quedártela en mano y tacharla para que nadie más pueda sacarla.",
   },
   {
     name: "Ver pista de un muerto",
