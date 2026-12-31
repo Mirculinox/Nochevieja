@@ -62,6 +62,9 @@ export default function PlayerDashboard({ code }: { code: string }) {
   const [showKillerBrief, setShowKillerBrief] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [showManual, setShowManual] = useState(false);
+  const [realNameInput, setRealNameInput] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState("");
   const [clueFilter, setClueFilter] = useState<"all" | "owned" | "viewed">("all");
 
   // Self-service ventanilla state
@@ -296,6 +299,37 @@ export default function PlayerDashboard({ code }: { code: string }) {
     const ids = (player.clues || []).map((c) => c.id);
     const { notebook: merged } = applyCluesToNotebook(notebook, ids);
     scheduleNotebookSave(merged);
+  }
+
+  async function handleSaveRealName(e: React.FormEvent) {
+    e.preventDefault();
+    setNameError("");
+    const trimmed = realNameInput.trim();
+    if (!trimmed) {
+      setNameError("Escribe tu nombre para registrarte en la partida.");
+      return;
+    }
+    setSavingName(true);
+    try {
+      const res = await fetch("/api/player/name", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, realName: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setNameError(data.error || "No se pudo guardar tu nombre.");
+      } else {
+        setPlayer((prev) =>
+          prev ? { ...prev, player_real_name: trimmed } : prev
+        );
+        await fetchPlayerState(true);
+      }
+    } catch {
+      setNameError("Error de conexión. Reintenta.");
+    } finally {
+      setSavingName(false);
+    }
   }
 
   async function handleToggleAbility() {
@@ -1263,6 +1297,52 @@ export default function PlayerDashboard({ code }: { code: string }) {
           </div>
         )}
       </main>
+
+      {/* Modal de bienvenida: pedir nombre real la primera vez */}
+      {!player.player_real_name && (
+        <div className="fixed inset-0 z-50 bg-[#080706]/92 backdrop-blur-sm flex items-center justify-center px-5">
+          <div className="w-full max-w-sm bg-[#12110f] border border-[#c49e58]/45 p-6 space-y-5 text-center">
+            <img
+              src={`/images/characters/${player.id}.jpg`}
+              alt={player.role_name}
+              className="w-24 h-24 mx-auto object-cover portrait-frame"
+            />
+            <div className="space-y-1">
+              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Tu identidad en el cortijo
+              </p>
+              <h2 className="font-serif text-2xl font-semibold text-[#efe6d5] leading-tight">
+                {player.role_name}
+              </h2>
+              <p className="text-xs text-[#a69a86] pt-1">
+                Escribe tu nombre real para que quede registrado en la partida.
+              </p>
+            </div>
+
+            <form onSubmit={handleSaveRealName} className="space-y-4">
+              <input
+                type="text"
+                autoFocus
+                maxLength={40}
+                placeholder="Tu nombre (ej. Laura, Carlos...)"
+                value={realNameInput}
+                onChange={(e) => setRealNameInput(e.target.value)}
+                className="w-full bg-transparent border-b border-[#c49e58]/50 py-2.5 text-center text-base text-[#efe6d5] placeholder:text-[#574f43] focus:outline-none focus:border-[#c49e58]"
+              />
+              {nameError && (
+                <p className="text-xs text-[#e07a84]">{nameError}</p>
+              )}
+              <button
+                type="submit"
+                disabled={savingName}
+                className="w-full py-3 bg-[#c49e58] hover:bg-[#d3ae68] text-[#100f0d] font-serif font-semibold text-base disabled:opacity-50 cursor-pointer"
+              >
+                {savingName ? "Guardando..." : "Entrar al Cortijo"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Modal Manual del Jugador */}
       <PlayerManualModal

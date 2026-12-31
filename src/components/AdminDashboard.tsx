@@ -61,6 +61,7 @@ export default function AdminDashboard() {
   >("all");
   const [clueCategoryFilter, setClueCategoryFilter] = useState<string>("Todas");
   const [showSecretsGuide, setShowSecretsGuide] = useState(false);
+  const [showAbilitiesGuide, setShowAbilitiesGuide] = useState(false);
   const [secretThiefId, setSecretThiefId] = useState<number>(1);
   const [secretDeductCoin, setSecretDeductCoin] = useState(true);
 
@@ -105,7 +106,7 @@ export default function AdminDashboard() {
         setNameDrafts((prev) => {
           const next = { ...prev };
           for (const p of data.players || []) {
-            if (next[p.id] === undefined) {
+            if (next[p.id] === undefined || (!next[p.id] && p.player_real_name)) {
               next[p.id] = p.player_real_name || "";
             }
           }
@@ -571,6 +572,65 @@ export default function AdminDashboard() {
         {/* ============================================================ */}
         {activeTab === "jugadores" && (
           <div className="space-y-4">
+            {/* Guía rápida de Habilidades para los árbitros */}
+            <section className="bg-[#161412] border hairline p-3.5 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setShowAbilitiesGuide((v) => !v)}
+                className="w-full flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c49e58]">
+                    Chuleta de Habilidades (1/día)
+                  </p>
+                  <p className="text-[11px] text-[#a69a86] mt-0.5">
+                    Consulta qué hace el poder especial de cada personaje y si
+                    ya lo usó hoy.
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] uppercase text-[#c49e58] shrink-0 ml-2">
+                  {showAbilitiesGuide ? "Ocultar" : "Ver 10"}
+                </span>
+              </button>
+
+              {showAbilitiesGuide && (
+                <div className="divide-y hairline border-t hairline pt-1">
+                  {players.map((p) => {
+                    const used =
+                      gameState.current_day === 1
+                        ? p.ability_used_day1
+                        : p.ability_used_day2;
+                    return (
+                      <div key={p.id} className="py-2.5 text-xs space-y-0.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-serif font-semibold text-[#efe6d5]">
+                            {p.role_name}
+                            {p.player_real_name
+                              ? ` (${p.player_real_name})`
+                              : ""}
+                            <span className="text-[#c49e58]">
+                              {" "}
+                              · {p.ability_name}
+                            </span>
+                          </span>
+                          <span
+                            className={`font-mono text-[9px] uppercase shrink-0 ${
+                              used ? "text-[#6f6658]" : "text-[#c49e58]"
+                            }`}
+                          >
+                            {used ? "Usada" : "Lista"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#bfb39e] leading-relaxed">
+                          {p.ability_desc}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
             {/* Guía rápida de Secretos para los árbitros */}
             <section className="bg-[#161412] border hairline p-3.5 space-y-2.5">
               <button
