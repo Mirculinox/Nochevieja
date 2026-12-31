@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookMarked,
+  BookOpen,
   Eye,
   EyeOff,
   Gavel,
@@ -29,7 +30,75 @@ import type {
   PlayerData,
 } from "@/lib/types";
 
-type AdminTab = "jugadores" | "ventanilla" | "votacion" | "registro";
+type AdminTab = "jugadores" | "ventanilla" | "libreta" | "votacion" | "registro";
+
+const SOLVED_FLOORPLAN = [
+  {
+    room: "Terraza / Jardín",
+    count: "2 personas",
+    guestIds: [3, 10],
+    detail: "Arquitecto y Astróloga viendo los fuegos. Se confirman mutuamente.",
+    isCrime: false,
+  },
+  {
+    room: "Salón",
+    count: "0 en el crimen",
+    guestIds: [],
+    detail: "Aquí apareció el cadáver (arrastrado desde la Bodega). Nadie estuvo aquí durante los petardos.",
+    isCrime: false,
+  },
+  {
+    room: "Bodega",
+    count: "1 + víctima (CRIMEN ★)",
+    guestIds: [2],
+    detail: "ESCENA DEL CRIMEN. La Tasadora mató aquí a Don Aurelio con el Trofeo de Oro y arrastró el cuerpo al Salón.",
+    isCrime: true,
+  },
+  {
+    room: "Pasillo / Despensa",
+    count: "2 solos",
+    guestIds: [7, 8],
+    detail: "Heredero al teléfono con el banco (23:48–00:01) y Cerrajero intentando forzar la despensa del jamón.",
+    isCrime: false,
+  },
+  {
+    room: "Comedor",
+    count: "2 personas (+ Kala)",
+    guestIds: [4, 6],
+    detail: "Cronista y Notario confirmados juntos. La Tasadora MIENTE si dice que estuvo aquí.",
+    isCrime: false,
+  },
+  {
+    room: "Baño / Lavadero",
+    count: "1 persona",
+    guestIds: [5],
+    detail: "Embalsamadora sola quitándose una mancha de vino. Después la Tasadora lavó aquí el Trofeo.",
+    isCrime: false,
+  },
+  {
+    room: "Cocina",
+    count: "2 personas",
+    guestIds: [1, 9],
+    detail: "Catador y Chef discutiendo por el agua y pelando uvas. Se confirman mutuamente.",
+    isCrime: false,
+  },
+] as const;
+
+const SOLVED_ALIBIS: Record<
+  number,
+  { location: string; withWhom: string; solid: boolean; note: string }
+> = {
+  1: { location: "Cocina", withWhom: "Chef", solid: true, note: "Coartada REAL confirmada." },
+  2: { location: "Bodega (Asesina)", withWhom: "Sola (con la víctima)", solid: false, note: "COARTADA FALSA (dice Comedor con Kala)." },
+  3: { location: "Terraza / Jardín", withWhom: "Astróloga", solid: true, note: "Coartada REAL confirmada." },
+  4: { location: "Comedor", withWhom: "Notario (+ Kala)", solid: true, note: "Coartada REAL confirmada." },
+  5: { location: "Baño / Lavadero", withWhom: "Sola", solid: true, note: "Coartada REAL (mancha de vino dulce)." },
+  6: { location: "Comedor", withWhom: "Cronista (+ Kala)", solid: true, note: "Coartada REAL confirmada." },
+  7: { location: "Pasillo (cerca Salón)", withWhom: "Solo", solid: true, note: "Coartada REAL (llamada al banco 23:48–00:01)." },
+  8: { location: "Despensa (pasillo)", withWhom: "Solo", solid: true, note: "Coartada REAL (esguince forzando jamón)." },
+  9: { location: "Cocina", withWhom: "Catador", solid: true, note: "Coartada REAL confirmada." },
+  10: { location: "Terraza / Jardín", withWhom: "Arquitecto", solid: true, note: "Coartada REAL confirmada." },
+};
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -1674,7 +1743,194 @@ export default function AdminDashboard() {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 3: DECLARACIONES (POR ORDEN DE LLEGADA) */}
+        {/* TAB 3: LIBRETA MAESTRA RESUELTA (SOLO ÁRBITROS) */}
+        {/* ============================================================ */}
+        {activeTab === "libreta" && (
+          <div className="space-y-6 pb-4">
+            {/* 1. Los 4 ejes resueltos */}
+            <section className="bg-[#161412] border border-[#8f2430]/60 p-4 space-y-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#e07a84]">
+                Solución Exacta (Solo Árbitros)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <p>
+                  <span className="font-mono text-[10px] uppercase text-[#c49e58] block">
+                    Asesina
+                  </span>
+                  <strong className="text-[#efe6d5]">
+                    {SOLUTION.suspect}
+                    {players.find((p) => p.id === 2)?.player_real_name
+                      ? ` (${players.find((p) => p.id === 2)?.player_real_name})`
+                      : ""}
+                  </strong>
+                </p>
+                <p>
+                  <span className="font-mono text-[10px] uppercase text-[#c49e58] block">
+                    Arma
+                  </span>
+                  <strong className="text-[#efe6d5]">
+                    {SOLUTION.weapon} (Contundente)
+                  </strong>
+                </p>
+                <p>
+                  <span className="font-mono text-[10px] uppercase text-[#c49e58] block">
+                    Sitio del crimen
+                  </span>
+                  <strong className="text-[#efe6d5]">
+                    {SOLUTION.site} (arrastrado al Salón; arma lavada en Baño)
+                  </strong>
+                </p>
+                <p>
+                  <span className="font-mono text-[10px] uppercase text-[#c49e58] block">
+                    Móvil
+                  </span>
+                  <strong className="text-[#efe6d5]">
+                    {SOLUTION.motive} (3 cuadros falsos · denuncia 2 ene)
+                  </strong>
+                </p>
+              </div>
+            </section>
+
+            {/* 2. Plano Resuelto (23:50 - 00:00) para Ojo de Plano / Fe Pública */}
+            <section className="space-y-3">
+              <div>
+                <h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                  Plano Resuelto · Petardos (23:50–00:00)
+                </h2>
+                <p className="text-xs text-[#a69a86] mt-0.5">
+                  Úsalo para responder al instante a <em>Ojo de Plano</em>,{" "}
+                  <em>Fe Pública</em> y <em>Lectura del Destino</em>.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                {SOLVED_FLOORPLAN.map((r) => (
+                  <div
+                    key={r.room}
+                    className={`p-3 border space-y-2 ${
+                      r.isCrime
+                        ? "bg-[#261316] border-[#8f2430]"
+                        : "bg-[#161412] border hairline"
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="font-serif text-base font-semibold text-[#efe6d5]">
+                        {r.room}
+                      </p>
+                      <span
+                        className={`font-mono text-[10px] uppercase ${
+                          r.isCrime ? "text-[#e07a84]" : "text-[#c49e58]"
+                        }`}
+                      >
+                        {r.count}
+                      </span>
+                    </div>
+
+                    {r.guestIds.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {r.guestIds.map((gid) => {
+                          const pl = players.find((p) => p.id === gid);
+                          return (
+                            <span
+                              key={gid}
+                              className="inline-flex items-center gap-1.5 px-2 py-1 bg-[#100f0d] border hairline text-[11px] text-[#efe6d5]"
+                            >
+                              <img
+                                src={`/images/characters/${gid}.jpg`}
+                                alt={pl?.role_name || ""}
+                                className="w-5 h-5 rounded-full object-cover"
+                              />
+                              <span>
+                                {pl?.player_real_name
+                                  ? `${pl.player_real_name} (${pl.role_name.split(" ")[0]})`
+                                  : pl?.role_name}
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <p className="text-xs text-[#bfb39e] leading-relaxed">
+                      {r.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* 3. Coartadas de los 10 personajes (Sí/No rápido) */}
+            <section className="space-y-2 pt-4 border-t hairline">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Coartadas Reales vs. Falsa (Los 10 Invitados)
+              </h3>
+              <div className="divide-y hairline">
+                {players.map((p) => {
+                  const info = SOLVED_ALIBIS[p.id];
+                  if (!info) return null;
+                  return (
+                    <div key={p.id} className="py-2.5 flex items-start gap-2.5 text-xs">
+                      <img
+                        src={`/images/characters/${p.id}.jpg`}
+                        alt={p.role_name}
+                        className="w-8 h-8 object-cover border border-[#c49e58]/30 shrink-0 mt-0.5"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="font-serif text-sm font-semibold text-[#efe6d5]">
+                            {p.role_name}
+                            {p.player_real_name ? ` (${p.player_real_name})` : ""}
+                          </p>
+                          <span
+                            className={`font-mono text-[9px] uppercase shrink-0 ${
+                              info.solid ? "text-[#c49e58]" : "text-[#e07a84]"
+                            }`}
+                          >
+                            {info.solid ? "REAL" : "FALSA"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#d4c9b6]">
+                          <strong>{info.location}</strong> · Con: {info.withWhom}
+                        </p>
+                        <p className="text-[11px] text-[#8a7f6d]">{info.note}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 4. Armas y Móviles (para Examen Post-Mortem) */}
+            <section className="space-y-2 pt-4 border-t hairline text-xs">
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c49e58]">
+                Respuestas Rápidas · Examen Post-Mortem
+              </h3>
+              <div className="bg-[#161412] border hairline p-3 space-y-1.5 text-[#d4c9b6]">
+                <p>
+                  <strong className="text-[#c49e58]">Arma SÍ:</strong> Trofeo de
+                  Oro de la Vendimia de Cómpeta (Contundente).
+                </p>
+                <p>
+                  <strong className="text-[#8a7f6d]">Armas NO:</strong>{" "}
+                  Candelabro (intacto), Sable (atornillado), Abrecartas (bajo
+                  llave), Láudano (cerrado con polvo), Vino Dulce (precintado).
+                </p>
+                <p className="pt-1">
+                  <strong className="text-[#c49e58]">Móvil SÍ:</strong> Estafa /
+                  Encubrimiento (cuadros falsos).
+                </p>
+                <p>
+                  <strong className="text-[#8a7f6d]">Móviles NO:</strong> Deuda
+                  (perdonadas), Herencia (irrevocable), Chantaje (cuaderno
+                  intacto), Venganza, Traición Sentimental.
+                </p>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ============================================================ */}
+        {/* TAB 4: DECLARACIONES (POR ORDEN DE LLEGADA) */}
         {/* ============================================================ */}
         {activeTab === "votacion" && (
           <section className="space-y-4">
@@ -1857,11 +2113,12 @@ export default function AdminDashboard() {
 
       {/* Navegación inferior editorial */}
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#100f0d]/95 backdrop-blur-md border-t hairline safe-bottom">
-        <div className="max-w-2xl mx-auto grid grid-cols-4">
+        <div className="max-w-2xl mx-auto grid grid-cols-5">
           {(
             [
               { id: "jugadores", label: "Invitados", icon: Users },
               { id: "ventanilla", label: "Ventanilla", icon: ScrollText },
+              { id: "libreta", label: "Libreta", icon: BookOpen },
               {
                 id: "votacion",
                 label: `Declar. (${scoredAccusations.length})`,
